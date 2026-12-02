@@ -230,7 +230,7 @@ export async function buildDinA6FlyerSvg(opts: FlyerExportOptions): Promise<stri
   <rect x="505" y="1058" width="380" height="48" rx="24" fill="${escapeXml(opts.primaryColor)}" opacity="0.12" />
   <text x="695" y="1090" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="22" font-weight="700" fill="${escapeXml(
     opts.primaryDark
-  )}">Optional auch komplett anonym</text>
+  )}">Kein Werbe-Newsletter</text>
 
   <!-- Display URL -->
   <text x="525" y="1240" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="600" fill="#4b5262">${escapeXml(
@@ -242,7 +242,7 @@ export async function buildDinA6FlyerSvg(opts: FlyerExportOptions): Promise<stri
 
   <!-- Bottom Dark Strip -->
   <rect y="1340" width="1050" height="140" fill="#14161f" />
-  <text x="76" y="1422" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="26" font-weight="600" fill="rgba(255,255,255,0.88)">100 % vertraulich · ${escapeXml(
+  <text x="76" y="1422" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="26" font-weight="600" fill="rgba(255,255,255,0.88)">Direkt &amp; persönlich · ${escapeXml(
     opts.responseSla
   )}</text>
   <text x="974" y="1422" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="29" font-weight="700" fill="#ffffff">${escapeXml(
@@ -568,7 +568,7 @@ export function printDinA6FlyerPdf(opts: FlyerExportOptions): void {
         <span class="chip">Bus &amp; Ortsbild</span>
       </div>
       <p class="intro">
-        Kein Amtsdeutsch nötig – schreib einfach wie einem Nachbarn, was vor Ort besser laufen sollte:
+        Kein Amtsdeutsch nötig. Schreib einfach wie einem Nachbarn, was vor Ort besser laufen sollte:
       </p>
       <div class="qr-box">
         <div class="qr-frame">${qrSvg}</div>
@@ -577,7 +577,7 @@ export function printDinA6FlyerPdf(opts: FlyerExportOptions): void {
           1. Kamera draufhalten<br />
           2. ${escapeXml(opts.city)} ist gewählt<br />
           3. Foto &amp; Text absenden
-          <span class="pill">Auch komplett anonym</span>
+          <span class="pill">Kein Werbe-Newsletter</span>
         </div>
       </div>
       <div class="meta">
@@ -586,7 +586,7 @@ export function printDinA6FlyerPdf(opts: FlyerExportOptions): void {
       </div>
     </div>
     <div class="footer">
-      <span>100 % vertraulich · ${escapeXml(opts.responseSla)}</span>
+      <span>Direkt &amp; persönlich · ${escapeXml(opts.responseSla)}</span>
       <span class="code">${escapeXml(opts.codePrefix)}</span>
     </div>
   </div>

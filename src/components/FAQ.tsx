@@ -14,24 +14,20 @@ export default function FAQ({ tenant }: FAQProps) {
     {
       q: isFraktion ? "Wer liest meine Nachricht in der Fraktion?" : "Liest du meine Nachricht wirklich selbst?",
       a: isFraktion
-        ? `Ja. Jede Zuschrift geht direkt bei ${tenant.recipientTitle} ein und wird persönlich vom zuständigen Ausschussmitglied bearbeitet – ohne Callcenter oder automatische Antworten.`
+        ? `Ja. Jede Zuschrift geht direkt bei ${tenant.recipientTitle} ein und wird persönlich vom zuständigen Ausschussmitglied bearbeitet, ganz ohne Callcenter oder automatische Standardantworten.`
         : "Ja, versprochen. Jede Nachricht landet ungefiltert in meinem persönlichen Postfach. Mir geht es darum, direkt zu erfahren, wo im Alltag vor Ort der Schuh drückt.",
     },
     {
       q: "Muss ich mein Anliegen formell formulieren?",
-      a: "Überhaupt nicht. Schreib einfach ganz normal in deinen eigenen Worten – ein paar kurze Sätze genügen völlig. Wenn ein Foto hilft, kannst du es einfach mit anhängen.",
+      a: "Überhaupt nicht. Schreib einfach ganz normal in deinen eigenen Worten. Ein paar kurze Sätze genügen völlig, und wenn ein Foto hilft, kannst du es direkt mit anhängen.",
     },
     {
       q: "Was ist, wenn es nur um eine vermeintliche Kleinigkeit geht?",
-      a: "Gerade die alltäglichen Dinge – eine dunkle Unterführung, fehlende Sitzbänke, kaputte Radwege oder knappe Busanschlüsse – machen vor Ort den größten Unterschied. Meld dich jederzeit gerne.",
+      a: "Gerade die alltäglichen Dinge wie eine dunkle Unterführung, fehlende Sitzbänke, kaputte Radwege oder knappe Busanschlüsse machen vor Ort den größten Unterschied. Meld dich jederzeit gerne.",
     },
     {
       q: "Wird mein Name irgendwo veröffentlicht?",
-      a: "Nein, niemals ungefragt. Dein Anliegen wird streng vertraulich behandelt. Wenn daraus eine Anfrage oder ein Antrag im Rat oder Kreistag entsteht, geschieht das immer vollständig anonymisiert.",
-    },
-    {
-      q: "Kann ich auch ganz ohne Namen und E-Mail schreiben?",
-      a: "Ja. Aktiviere im Briefbogen einfach den Schalter „Lieber anonym senden“. Dann werden keinerlei Kontaktdaten abgefragt – du erhältst trotzdem direkt eine Vorgangsnummer.",
+      a: "Nein, niemals ungefragt. Wenn aus deinem Hinweis eine Anfrage oder ein Antrag im Rat oder Kreistag entsteht, geschieht das immer ohne Nennung deines Namens.",
     },
   ];
 

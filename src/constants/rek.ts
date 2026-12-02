@@ -215,9 +215,9 @@ export const TENANT_PRESETS: TenantPreset[] = [
     ],
     isDemo: true,
     colors: {
-      primary: "#c4162a",
-      primaryDark: "#9e1020",
-      swatchLabel: "Kommunal-Rot",
+      primary: "#e3000f",
+      primaryDark: "#b8000c",
+      swatchLabel: "SPD-Rot",
     },
   },
   {

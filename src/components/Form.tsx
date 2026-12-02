@@ -10,7 +10,6 @@ import {
   Camera,
   Loader2,
   X,
-  ShieldCheck,
   Check,
   AlertCircle,
   MapPin,
@@ -107,7 +106,6 @@ export default function Form({
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
 
-  const [isAnonymous, setIsAnonymous] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
 
   const [imageBase64, setImageBase64] = useState<string | null>(null);
@@ -125,7 +123,6 @@ export default function Form({
     kommune: string;
     topic: string;
     committee: string;
-    anonymous: boolean;
   } | null>(null);
   const [receiptCopied, setReceiptCopied] = useState(false);
 
@@ -148,7 +145,6 @@ export default function Form({
         email?: string;
         streetOrSpot?: string;
         infos?: string;
-        isAnonymous?: boolean;
       };
       if (parsed.infos?.trim() || parsed.name?.trim() || parsed.email?.trim()) {
         setFormData({
@@ -158,7 +154,6 @@ export default function Form({
           infos: parsed.infos || "",
         });
         if (parsed.streetOrSpot) setShowSpotField(true);
-        if (typeof parsed.isAnonymous === "boolean") setIsAnonymous(parsed.isAnonymous);
         setDraftRestored(true);
       }
     } catch {
@@ -176,23 +171,19 @@ export default function Form({
         if (!hasContent) {
           window.localStorage.removeItem(DRAFT_STORAGE_KEY);
         } else {
-          window.localStorage.setItem(
-            DRAFT_STORAGE_KEY,
-            JSON.stringify({ ...formData, isAnonymous })
-          );
+          window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(formData));
         }
       } catch {
         // ignore quota/private mode errors
       }
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [formData, isAnonymous]);
+  }, [formData]);
 
   const handleDiscardDraft = () => {
     setFormData({ name: "", email: "", streetOrSpot: "", infos: "" });
     setShowSpotField(false);
     setGpsCoords(null);
-    setIsAnonymous(false);
     setDraftRestored(false);
     try {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -335,16 +326,14 @@ export default function Form({
       return;
     }
 
-    if (!isAnonymous) {
-      if (!formData.name.trim()) {
-        failField("name", "Bitte gib deinen Namen an oder aktiviere „Lieber anonym senden“.");
-        return;
-      }
-      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim());
-      if (!emailValid) {
-        failField("email", "Bitte gib eine gültige E-Mail-Adresse für die Rückmeldung ein.");
-        return;
-      }
+    if (!formData.name.trim()) {
+      failField("name", "Bitte gib deinen Vor- oder Nachnamen an.");
+      return;
+    }
+    const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim());
+    if (!emailValid) {
+      failField("email", "Bitte gib eine gültige E-Mail-Adresse für die Rückmeldung ein.");
+      return;
     }
 
     if (!privacyAccepted) {
@@ -366,7 +355,6 @@ export default function Form({
           kommune: kommuneTag,
           topic: topicTag,
           committee: committeeTag,
-          anonymous: isAnonymous,
         });
         setSubmitStatus("success");
         setIsSubmitting(false);
@@ -378,9 +366,8 @@ export default function Form({
     setIsSubmitting(true);
     setSubmitStatus("idle");
 
-    const domainPart = tenant.email.split("@")[1] || "buergerbrief-rheinerft.de";
-    const senderName = isAnonymous ? "Anonymer Hinweis" : formData.name.trim();
-    const senderEmail = isAnonymous ? `anonym@${domainPart}` : formData.email.trim();
+    const senderName = formData.name.trim();
+    const senderEmail = formData.email.trim();
     const mapLink = gpsCoords
       ? `https://www.openstreetmap.org/?mlat=${gpsCoords.lat}&mlon=${gpsCoords.lng}#map=18/${gpsCoords.lat}/${gpsCoords.lng}`
       : "Kein GPS-Pin";
@@ -397,7 +384,7 @@ export default function Form({
         karte_link: mapLink,
         thema: topicTag,
         fachausschuss: committeeTag,
-        rueckmeldung_gewuenscht: isAnonymous ? "Nein (Anonym)" : "Ja",
+        rueckmeldung_gewuenscht: "Ja",
         infos: formData.infos.trim(),
         attachment_base64: imageBase64 || "Kein Anhang",
         botcheck: "",
@@ -421,7 +408,6 @@ export default function Form({
           kommune: kommuneTag,
           topic: topicTag,
           committee: committeeTag,
-          anonymous: isAnonymous,
         });
         setSubmitStatus("success");
         setFormData({ name: "", email: "", streetOrSpot: "", infos: "" });
@@ -474,11 +460,6 @@ export default function Form({
             <p className="text-xs text-ink-muted leading-tight mt-0.5">An {tenant.recipientTitle}</p>
           </div>
         </div>
-
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] sm:text-xs font-semibold text-emerald-800 shrink-0">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-          Vertraulich
-        </span>
       </div>
 
       <div className="p-4 sm:p-6">
@@ -491,11 +472,9 @@ export default function Form({
               {tenant.isDemo ? "Vorschau-Nachricht erfasst!" : "Herzlichen Dank für deine Nachricht!"}
             </h3>
             <p className="text-[15px] text-ink-muted leading-relaxed">
-              {receipt.anonymous
-                ? "Dein Hinweis ist vertraulich eingegangen und wird direkt in die Arbeit vor Ort aufgenommen."
-                : isFraktion
-                  ? "Dein Anliegen wurde dem passenden Arbeitskreis zugeordnet – wir melden uns persönlich bei dir."
-                  : "Deine Nachricht ist direkt in meinem Postfach gelandet. Ich lese sie persönlich und melde mich in Kürze bei dir."}
+              {isFraktion
+                ? "Dein Anliegen wurde dem passenden Arbeitskreis zugeordnet. Wir melden uns persönlich bei dir."
+                : "Deine Nachricht ist direkt in meinem Postfach gelandet. Ich lese sie persönlich und melde mich in Kürze bei dir."}
             </p>
 
             <div className="mt-5 rounded-2xl bg-surface/80 border border-border p-4 space-y-2 text-sm">
@@ -734,81 +713,50 @@ export default function Form({
               )}
             </div>
 
-            {/* 5. Sender Details + Single-Line Anonymous Toggle */}
+            {/* 5. Sender Details */}
             <div className="pt-3.5 border-t border-border space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-ink-soft">
-                  {isAnonymous ? "Anonyme Meldung aktiv" : "Antwort-Kontakt"}
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isAnonymous}
-                  onClick={() => {
-                    setIsAnonymous(!isAnonymous);
-                    setFieldError(null);
-                    setErrorField(null);
-                  }}
-                  className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft hover:text-ink cursor-pointer whitespace-nowrap min-h-[36px]"
-                >
-                  <span>Lieber anonym senden</span>
-                  <span
-                    className={`w-8 h-4.5 rounded-full transition-colors flex items-center px-0.5 shrink-0 ${
-                      isAnonymous ? "bg-brand justify-end" : "bg-stone-300 justify-start"
-                    }`}
-                  >
-                    <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs" />
-                  </span>
-                </button>
-              </div>
+              <span className="block text-xs font-bold text-ink-soft">Antwort-Kontakt</span>
 
-              {!isAnonymous ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    ref={nameRef}
-                    type="text"
-                    id="name"
-                    name="name"
-                    aria-label="Dein Name"
-                    aria-invalid={errorField === "name"}
-                    autoComplete="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    className={`w-full px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border bg-white text-base sm:text-sm text-ink outline-none placeholder:text-ink-muted/75 ${
-                      errorField === "name"
-                        ? "border-red-500 ring-2 ring-red-100"
-                        : "border-border-strong focus:border-brand"
-                    }`}
-                    placeholder="Dein Vor- oder Nachname"
-                  />
-                  <input
-                    ref={emailRef}
-                    type="email"
-                    inputMode="email"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    id="email"
-                    name="email"
-                    aria-label="Deine E-Mail-Adresse"
-                    aria-invalid={errorField === "email"}
-                    autoComplete="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className={`w-full px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border bg-white text-base sm:text-sm text-ink outline-none placeholder:text-ink-muted/75 ${
-                      errorField === "email"
-                        ? "border-red-500 ring-2 ring-red-100"
-                        : "border-border-strong focus:border-brand"
-                    }`}
-                    placeholder="Deine E-Mail-Adresse"
-                  />
-                </div>
-              ) : (
-                <p className="text-xs text-ink-muted bg-surface rounded-xl px-3.5 py-2.5 border border-border">
-                  Du bleibst komplett anonym – Name und E-Mail werden nicht abgefragt (dadurch ist keine direkte
-                  Antwort möglich).
-                </p>
-              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  ref={nameRef}
+                  type="text"
+                  id="name"
+                  name="name"
+                  aria-label="Dein Name"
+                  aria-invalid={errorField === "name"}
+                  autoComplete="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  className={`w-full px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border bg-white text-base sm:text-sm text-ink outline-none placeholder:text-ink-muted/75 ${
+                    errorField === "name"
+                      ? "border-red-500 ring-2 ring-red-100"
+                      : "border-border-strong focus:border-brand"
+                  }`}
+                  placeholder="Dein Vor- oder Nachname"
+                />
+                <input
+                  ref={emailRef}
+                  type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  id="email"
+                  name="email"
+                  aria-label="Deine E-Mail-Adresse"
+                  aria-invalid={errorField === "email"}
+                  autoComplete="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className={`w-full px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border bg-white text-base sm:text-sm text-ink outline-none placeholder:text-ink-muted/75 ${
+                    errorField === "email"
+                      ? "border-red-500 ring-2 ring-red-100"
+                      : "border-border-strong focus:border-brand"
+                  }`}
+                  placeholder="Deine E-Mail-Adresse"
+                />
+              </div>
             </div>
 
             {/* 6. Privacy & Submit */}

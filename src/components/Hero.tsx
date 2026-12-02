@@ -83,8 +83,8 @@ export default function Hero({
 
               <p className="text-[15px] sm:text-base text-white/85 leading-relaxed max-w-md">
                 {isFraktion
-                  ? "Kein Amtsdeutsch nötig: Schildere uns kurz dein Anliegen – unser zuständiger Fachsprecher kümmert sich."
-                  : "Kein Amtsdeutsch nötig: Schreib mir einfach wie einem Nachbarn – ich lese jede Nachricht persönlich."}
+                  ? "Kein Amtsdeutsch nötig: Schildere uns kurz dein Anliegen. Unser zuständiger Fachsprecher kümmert sich."
+                  : "Kein Amtsdeutsch nötig: Schreib mir einfach wie einem Nachbarn. Ich lese jede Nachricht persönlich."}
               </p>
 
               {/* Sender card (glass) */}
@@ -132,11 +132,11 @@ export default function Hero({
               {/* Subtle desktop trust points for balanced left/right rhythm */}
               <ul className="hidden lg:flex flex-col gap-2 pt-1 text-xs text-white/80">
                 {[
-                  "Direkt vom Handy inkl. Foto & GPS-Standort",
-                  "Optional komplett anonym & ohne Cookie-Banner",
+                  "Direkt vom Handy inkl. Foto und Standort",
+                  "Ohne Cookie-Banner und ohne Tracking",
                   isFraktion
                     ? "Jede Meldung landet direkt beim zuständigen Fachsprecher"
-                    : "Persönliche Antwort – garantiert kein Werbe-Newsletter",
+                    : "Persönliche Antwort, garantiert kein Werbe-Newsletter",
                 ].map((line) => (
                   <li key={line} className="flex items-center gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -169,7 +169,7 @@ export default function Hero({
               {
                 icon: MessageCircle,
                 title: "1. Kurz schildern",
-                text: "Ein paar ehrliche Sätze reichen – gern mit Handyfoto.",
+                text: "Ein paar ehrliche Sätze reichen. Gern direkt mit Handyfoto.",
               },
               {
                 icon: SearchCheck,
@@ -181,7 +181,7 @@ export default function Hero({
               {
                 icon: MailCheck,
                 title: "3. Echte Antwort",
-                text: "Persönliche Rückmeldung statt Standard-Floskel – vertraulich.",
+                text: "Persönliche Rückmeldung statt Standard-Floskel direkt in dein Postfach.",
               },
             ].map((s) => (
               <div key={s.title} className="flex items-start gap-3.5 p-4.5 sm:p-5.5">

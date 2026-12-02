@@ -203,8 +203,8 @@ export default function FraktionsShowcase({
         location: loc2,
         topic: "Bus, Bahn & Pendleralltag",
         committee: "Verkehrsausschuss & Nahverkehr",
-        sender: "Anonym eingereicht",
-        senderEmail: "— (anonymer Hinweis)",
+        sender: "Thomas B. (Pendler)",
+        senderEmail: "t.bergmann@beispiel.de",
         status: "In Bearbeitung",
         hasPhoto: false,
         hasGps: true,
@@ -524,7 +524,12 @@ export default function FraktionsShowcase({
               {activeTab === "design" && (
                 <div role="tabpanel" className="space-y-4 sm:space-y-5">
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-ink">1. Farb- &amp; Fraktions-Design live testen:</p>
+                    <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                      <p className="text-xs font-semibold text-ink">1. Farb- &amp; Fraktions-Beispiele live testen:</p>
+                      <p className="text-[11px] text-ink-muted">
+                        Bei der Einrichtung passen wir Farben, Logo &amp; Schrift exakt an Ihr Corporate Design an.
+                      </p>
+                    </div>
                     <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
                       {TENANT_PRESETS.map((preset) => {
                         const active = activeTenant.id === preset.id && !customName && !customRegion;
@@ -667,7 +672,8 @@ export default function FraktionsShowcase({
                         <span>DSGVO-sauber ohne Cookie-Banner</span>
                       </div>
                       <p className="text-xs text-ink-muted leading-relaxed">
-                        Lokal eingebundene Schriften, kein Tracking durch Drittanbieter und optionaler anonymer Versand.
+                        Lokal eingebundene Schriften, kein Tracking durch Drittanbieter und klare Datenlöschung nach
+                        Abschluss.
                       </p>
                     </div>
                   </div>
@@ -941,7 +947,7 @@ export default function FraktionsShowcase({
                               <p className="truncate">2. {demoCity} ist gewählt</p>
                               <p>3. Foto &amp; Text absenden</p>
                               <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-brand-tint text-brand text-[8.5px] font-bold">
-                                Auch anonym möglich
+                                Kein Werbe-Newsletter
                               </span>
                             </div>
                           </div>
@@ -949,7 +955,7 @@ export default function FraktionsShowcase({
 
                         {/* Flyer Footer Strip */}
                         <div className="px-3.5 py-2 bg-[#14161f] text-white/85 flex items-center justify-between gap-2 text-[9px]">
-                          <span className="truncate">100 % vertraulich · {activeTenant.responseSla}</span>
+                          <span className="truncate">Direkt &amp; persönlich · {activeTenant.responseSla}</span>
                           <span className="font-mono font-bold text-white shrink-0">{activeTenant.codePrefix}</span>
                         </div>
                       </div>

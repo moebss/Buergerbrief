@@ -84,7 +84,20 @@
   display: none;
 }
 
-/* iOS Safari: keine Auto-Zoom-Falle bei Eingabefeldern */
+/* iOS Safari: keine Auto-Zoom-Falle & saubere native Formularfelder ohne Schatten-Artefakte */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type="text"],
+input[type="email"],
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  background-clip: padding-box;
+}
+
 @media (max-width: 639px) {
   input,
   select,
