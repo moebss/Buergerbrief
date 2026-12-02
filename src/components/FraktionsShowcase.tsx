@@ -264,6 +264,7 @@ export default function FraktionsShowcase({
     brandName: activeTenant.brandName,
     regionLabel: activeTenant.regionLabel,
     recipientTitle: activeTenant.recipientTitle,
+    recipientRole: activeTenant.recipientRole,
     responseSla: activeTenant.responseSla,
     codePrefix: activeTenant.codePrefix,
     email: activeTenant.email,
@@ -271,6 +272,10 @@ export default function FraktionsShowcase({
     url: flyerUrl,
     primaryColor: activeTenant.colors.primary,
     primaryDark: activeTenant.colors.primaryDark,
+    portraitUrl: activeTenant.portraitUrl,
+    heroImageUrl: activeTenant.heroImageUrl,
+    teamMembers: activeTenant.teamMembers,
+    mode: activeTenant.mode,
   });
 
   const handlePrintFlyerPdf = () => {
@@ -278,7 +283,7 @@ export default function FraktionsShowcase({
   };
 
   const handleDownloadFlyerSvg = () => {
-    downloadDinA6FlyerSvg(getFlyerExportOptions());
+    void downloadDinA6FlyerSvg(getFlyerExportOptions());
   };
 
   const handleDownloadQrSvg = () => {
@@ -839,59 +844,118 @@ export default function FraktionsShowcase({
                 <div role="tabpanel" className="space-y-5 sm:space-y-6">
                   {/* Live DIN-A6 Flyer Mockup + SVG QR Generator */}
                   <div className="rounded-xl border border-border bg-surface/60 p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-center">
-                    {/* Left: Tactile DIN-A6 Wahlkreis-Flyer Mockup with real scannable QR */}
-                    <div className="md:col-span-5 flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-stone-200/75 via-stone-100 to-stone-200/50 border border-border/80 p-3 sm:p-4">
-                      <div className="w-full max-w-[272px] rounded-xl bg-white shadow-[0_18px_38px_-14px_rgba(20,22,27,0.3)] border border-stone-200 overflow-hidden">
-                        {/* Flyer Brand Header */}
+                    {/* Left: Tactile Editorial DIN-A6 Wahlkreis-Flyer Mockup with portrait & real scannable QR */}
+                    <div className="md:col-span-5 flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-stone-200/80 via-stone-100 to-stone-200/55 border border-border/80 p-3 sm:p-4">
+                      <div className="w-full max-w-[278px] rounded-xl bg-white shadow-[0_22px_42px_-16px_rgba(20,22,27,0.34)] border border-stone-200 overflow-hidden">
+                        {/* Editorial Brand Header Stage */}
                         <div
-                          className="px-4 py-3.5 text-white"
+                          className="relative overflow-hidden px-3.5 pt-3 pb-3 text-white"
                           style={{
                             background:
-                              "linear-gradient(135deg, var(--color-brand) 0%, var(--color-brand-dark) 100%)",
+                              "linear-gradient(135deg, var(--color-brand) 0%, var(--color-brand-dark) 58%, #111622 100%)",
                           }}
                         >
-                          <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-white/85">
-                            <span className="truncate">{activeTenant.brandName}</span>
-                            <span className="px-1.5 py-0.5 rounded bg-white/15 shrink-0">{demoCity}</span>
+                          {activeTenant.heroImageUrl && (
+                            <img
+                              src={`${import.meta.env.BASE_URL}${activeTenant.heroImageUrl}`}
+                              alt=""
+                              aria-hidden="true"
+                              className="absolute inset-0 w-full h-full object-cover opacity-22"
+                            />
+                          )}
+                          <div className="relative z-10 space-y-2">
+                            <div className="flex items-center justify-between gap-2 text-[9.5px] font-bold uppercase tracking-wider text-white/90">
+                              <span className="truncate">{activeTenant.brandName}</span>
+                              <span className="px-2 py-0.5 rounded-full bg-white/18 border border-white/30 shrink-0">
+                                {demoCity}
+                              </span>
+                            </div>
+
+                            <p className="text-[15px] font-extrabold leading-[1.15]">
+                              Wo drückt in {demoCity} der Schuh?
+                            </p>
+
+                            {/* Personal Sender Strip inside Flyer Header */}
+                            <div className="flex items-center gap-2.5 rounded-lg bg-white/12 border border-white/25 backdrop-blur-xs p-2">
+                              {activeTenant.mode !== "fraktion" && activeTenant.portraitUrl ? (
+                                <img
+                                  src={`${import.meta.env.BASE_URL}${activeTenant.portraitUrl}`}
+                                  alt={activeTenant.recipientTitle}
+                                  className="w-10 h-10 rounded-lg object-cover object-top border border-white/75 shrink-0"
+                                />
+                              ) : activeTenant.mode === "fraktion" && activeTenant.teamMembers ? (
+                                <div className="flex -space-x-2 shrink-0">
+                                  {activeTenant.teamMembers.map((m) => (
+                                    <span
+                                      key={m.initials}
+                                      className="w-6.5 h-6.5 rounded-full bg-white text-brand text-[9px] font-bold flex items-center justify-center ring-1 ring-white/50"
+                                    >
+                                      {m.initials}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="w-9 h-9 rounded-lg bg-white text-brand text-xs font-extrabold flex items-center justify-center shrink-0">
+                                  {activeTenant.codePrefix}
+                                </span>
+                              )}
+                              <div className="min-w-0 leading-tight">
+                                <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-white/90">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                  {activeTenant.mode === "fraktion"
+                                    ? "Direkt an die Fachsprecher"
+                                    : "Ich lese persönlich"}
+                                </span>
+                                <p className="text-[11px] font-bold truncate">{activeTenant.recipientTitle}</p>
+                                <p className="text-[9px] text-white/75 truncate">{activeTenant.recipientRole}</p>
+                              </div>
+                            </div>
                           </div>
-                          <p className="text-[15px] font-bold leading-tight mt-1.5">
-                            Wo drückt in {demoCity} der Schuh?
-                          </p>
                         </div>
 
-                        {/* Flyer Body + Scannable QR */}
-                        <div className="px-3.5 py-3 space-y-2.5 bg-white">
-                          <p className="text-[11px] text-ink-soft leading-snug">
-                            Schlagloch, Schulweg oder Busanschluss? Code scannen, Foto anhängen &amp; direkt an{" "}
-                            <strong className="text-ink font-semibold">{activeTenant.recipientTitle}</strong> senden.
-                          </p>
+                        {/* Flyer Body: Topic Pills + Scannable QR Card */}
+                        <div className="px-3.5 py-2.5 space-y-2 bg-white">
+                          <div className="grid grid-cols-3 gap-1 text-[8.5px] font-bold text-ink-soft text-center">
+                            <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
+                              Verkehr
+                            </span>
+                            <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
+                              Schule &amp; Kita
+                            </span>
+                            <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
+                              Bus &amp; Ort
+                            </span>
+                          </div>
 
                           <div className="flex items-center gap-2.5 rounded-lg bg-[#faf8f4] border border-border p-2">
-                            <div className="bg-white p-1 rounded-md border border-border/80 w-[84px] h-[84px] shrink-0 flex items-center justify-center">
+                            <div className="bg-white p-1 rounded-md border border-border/80 w-[82px] h-[82px] shrink-0 flex items-center justify-center shadow-2xs">
                               <div
                                 className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
                                 aria-label={`Scanbarer Flyer-QR-Code für ${demoCity}`}
                                 dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
                               />
                             </div>
-                            <div className="min-w-0 space-y-1 text-[10px] text-ink-soft leading-tight">
-                              <p className="font-bold text-ink text-[11px]">Direkt vom Handy:</p>
+                            <div className="min-w-0 space-y-0.5 text-[9.5px] text-ink-soft leading-snug">
+                              <p className="font-bold text-ink text-[10.5px]">In 30 Sek. vom Handy:</p>
                               <p>1. Kamera draufhalten</p>
                               <p className="truncate">2. {demoCity} ist gewählt</p>
-                              <p>3. In 30 Sek. absenden</p>
+                              <p>3. Foto &amp; Text absenden</p>
+                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-brand-tint text-brand text-[8.5px] font-bold">
+                                Auch anonym möglich
+                              </span>
                             </div>
                           </div>
                         </div>
 
                         {/* Flyer Footer Strip */}
-                        <div className="px-3.5 py-2 bg-[#16181f] text-white/80 flex items-center justify-between gap-2 text-[9.5px]">
+                        <div className="px-3.5 py-2 bg-[#14161f] text-white/85 flex items-center justify-between gap-2 text-[9px]">
                           <span className="truncate">100 % vertraulich · {activeTenant.responseSla}</span>
-                          <span className="font-mono font-semibold text-white shrink-0">{activeTenant.codePrefix}</span>
+                          <span className="font-mono font-bold text-white shrink-0">{activeTenant.codePrefix}</span>
                         </div>
                       </div>
 
                       <p className="text-[11px] font-medium text-ink-muted mt-2.5 text-center">
-                        Beispiel: DIN-A6 Wahlkreis-Flyer · QR-Code direkt scanbar
+                        DIN-A6 Wahlkreis-Flyer · QR-Code direkt scanbar
                       </p>
                     </div>
 
