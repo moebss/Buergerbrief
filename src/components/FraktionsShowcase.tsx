@@ -463,7 +463,7 @@ export default function FraktionsShowcase({
               <div className="grid grid-cols-3 sm:flex gap-1.5" role="tablist">
                 {[
                   { id: "design" as const, shortLabel: "Design", label: "Live-Design & Pitch-Link", icon: SlidersHorizontal },
-                  { id: "inbox" as const, shortLabel: "Posteingang", label: "Fraktions-Posteingang", icon: Inbox },
+                  { id: "inbox" as const, shortLabel: "Postfach", label: "Fraktions-Posteingang", icon: Inbox },
                   { id: "qr" as const, shortLabel: "Flyer & QR", label: "Flyer-QR & Pakete", icon: QrCode },
                 ].map((tab) => {
                   const isActive = activeTab === tab.id;
