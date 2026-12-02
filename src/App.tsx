@@ -4,13 +4,14 @@
  */
 
 import { useState, useEffect } from "react";
+import { ArrowUpRight, X } from "lucide-react";
 import Hero from "./components/Hero";
 import Contact from "./components/Contact";
 import LegalModals from "./components/LegalModals";
 import Navbar from "./components/Navbar";
 import FAQ from "./components/FAQ";
 import ImpactBoard from "./components/ImpactBoard";
-import FraktionsShowcase from "./components/FraktionsShowcase";
+import FraktionsShowcase, { type ShowcaseTab } from "./components/FraktionsShowcase";
 import {
   TENANT_PRESETS,
   TOPIC_CATEGORIES,
@@ -22,10 +23,11 @@ import {
 export default function App() {
   const [activeModal, setActiveModal] = useState<"impressum" | "datenschutz" | null>(null);
   const [isFraktionsModalOpen, setIsFraktionsModalOpen] = useState(false);
+  const [fraktionsModalTab, setFraktionsModalTab] = useState<ShowcaseTab>("design");
   const [activeTenant, setActiveTenant] = useState<TenantPreset>(TENANT_PRESETS[0]);
   const [selectedKommune, setSelectedKommune] = useState<RekKommune | "">("");
   const [selectedTopic, setSelectedTopic] = useState<string>("");
-  const [openDemoOnLoad, setOpenDemoOnLoad] = useState(false);
+  const [showPitchBanner, setShowPitchBanner] = useState(false);
 
   // Read URL campaign deep-links (?kommune=, ?thema=, ?demo=1, ?fraktion=, ?name=, ?region=, ?color=)
   useEffect(() => {
@@ -69,8 +71,8 @@ export default function App() {
       }
     }
 
-    if (params.get("demo") === "1") {
-      setOpenDemoOnLoad(true);
+    if (params.get("demo") === "1" || Boolean(nameParam) || Boolean(fraktionParam)) {
+      setShowPitchBanner(true);
     }
   }, []);
 
@@ -84,6 +86,11 @@ export default function App() {
         ? "Bürgerbrief Rhein-Erft-Kreis – Direktkontakt zu Alexander Rheindorf"
         : `${activeTenant.brandName} · ${activeTenant.regionLabel}`;
   }, [activeTenant]);
+
+  const handleOpenFraktionsModal = (tab: ShowcaseTab = "design") => {
+    setFraktionsModalTab(tab);
+    setIsFraktionsModalOpen(true);
+  };
 
   const handleSelectTenant = (nextTenant: TenantPreset) => {
     setActiveTenant(nextTenant);
@@ -109,7 +116,43 @@ export default function App() {
         Zum Briefbogen springen
       </a>
 
-      <Navbar tenant={activeTenant} onOpenWhiteLabelModal={() => setIsFraktionsModalOpen(true)} />
+      {/* Personalisierte Pitch-Leiste (nur sichtbar bei ?demo=1, ?fraktion= oder ?name= — normale Bürger sehen sie nie) */}
+      {showPitchBanner && (
+        <div className="bg-ink text-white border-b border-white/10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: activeTenant.colors.primary }}
+              />
+              <span className="truncate text-stone-200">
+                <strong className="text-white font-semibold">Live-Vorschau:</strong> {activeTenant.recipientTitle}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleOpenFraktionsModal("inbox")}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand hover:bg-brand-dark text-white font-semibold transition-colors cursor-pointer"
+              >
+                <span className="hidden sm:inline">Posteingang &amp; QR-Codes</span>
+                <span className="sm:hidden">Demo-Infos</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPitchBanner(false)}
+                aria-label="Hinweis ausblenden"
+                className="p-1 text-stone-400 hover:text-white rounded cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Navbar tenant={activeTenant} onOpenWhiteLabelModal={() => handleOpenFraktionsModal("design")} />
 
       <main>
         <Hero
@@ -143,7 +186,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-5 text-xs">
             <button
               type="button"
-              onClick={() => setIsFraktionsModalOpen(true)}
+              onClick={() => handleOpenFraktionsModal("design")}
               className="py-1.5 text-stone-300 hover:text-white transition-colors cursor-pointer"
             >
               Für Fraktionen &amp; Verbände
@@ -187,13 +230,13 @@ export default function App() {
         activeTenant={activeTenant}
         onSelectTenant={handleSelectTenant}
         isModalOpen={isFraktionsModalOpen}
-        onOpenModal={() => setIsFraktionsModalOpen(true)}
+        onOpenModal={handleOpenFraktionsModal}
         onCloseModal={() => setIsFraktionsModalOpen(false)}
         onTestKommuneLink={(city) => {
           setSelectedKommune(city);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
-        defaultOpenPopover={openDemoOnLoad}
+        initialTab={fraktionsModalTab}
       />
 
       <LegalModals tenant={activeTenant} activeModal={activeModal} onClose={() => setActiveModal(null)} />

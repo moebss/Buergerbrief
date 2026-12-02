@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   X,
   Check,
@@ -11,6 +11,12 @@ import {
   SlidersHorizontal,
   RotateCcw,
   Inbox,
+  QrCode,
+  Download,
+  Paperclip,
+  FileText,
+  Link2,
+  CheckCircle2,
 } from "lucide-react";
 import {
   TENANT_PRESETS,
@@ -18,15 +24,35 @@ import {
   type TenantPreset,
   type RekKommune,
 } from "../constants/rek";
+import { generateQrSvgMarkup } from "../utils/qr";
+
+export type ShowcaseTab = "design" | "inbox" | "qr";
 
 interface FraktionsShowcaseProps {
   activeTenant: TenantPreset;
   onSelectTenant: (tenant: TenantPreset) => void;
   isModalOpen: boolean;
-  onOpenModal: () => void;
+  onOpenModal: (tab?: ShowcaseTab) => void;
   onCloseModal: () => void;
   onTestKommuneLink: (kommune: RekKommune) => void;
   defaultOpenPopover?: boolean;
+  initialTab?: ShowcaseTab;
+}
+
+interface DemoInboxItem {
+  id: string;
+  time: string;
+  location: string;
+  topic: string;
+  committee: string;
+  sender: string;
+  senderEmail: string;
+  status: "Neu" | "In Bearbeitung";
+  hasPhoto: boolean;
+  hasGps: boolean;
+  subject: string;
+  body: string;
+  motionDraft: string;
 }
 
 export default function FraktionsShowcase({
@@ -37,14 +63,25 @@ export default function FraktionsShowcase({
   onCloseModal,
   onTestKommuneLink,
   defaultOpenPopover = false,
+  initialTab = "design",
 }: FraktionsShowcaseProps) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(defaultOpenPopover);
+  const [activeTab, setActiveTab] = useState<ShowcaseTab>(initialTab);
   const [customName, setCustomName] = useState("");
   const [customRegion, setCustomRegion] = useState("");
   const [customHex, setCustomHex] = useState(activeTenant.colors.primary);
 
   const [demoCity, setDemoCity] = useState<string>(activeTenant.locations[0] || "Innenstadt");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedPitchLink, setCopiedPitchLink] = useState(false);
+  const [selectedInboxIdx, setSelectedInboxIdx] = useState(0);
+  const [copiedMotionId, setCopiedMotionId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isModalOpen) {
+      setActiveTab(initialTab);
+    }
+  }, [isModalOpen, initialTab]);
 
   useEffect(() => {
     setCustomHex(activeTenant.colors.primary);
@@ -89,26 +126,155 @@ export default function FraktionsShowcase({
       ? `${window.location.origin}${import.meta.env.BASE_URL}`
       : "https://buergerbrief-rheinerft.de/";
 
-  const buildShareUrl = () => {
+  // Short, clean URL for printed flyers & QR codes
+  const flyerUrl = useMemo(() => {
     const params = new URLSearchParams();
     if (activeTenant.id !== "rheindorf") params.set("fraktion", activeTenant.id);
     if (demoCity) params.set("kommune", demoCity);
+    const qs = params.toString();
+    return qs ? `${originBase}?${qs}` : originBase;
+  }, [originBase, activeTenant.id, demoCity]);
+
+  // Shareable personalized pitch URL for sales outreach (?demo=1&...)
+  const pitchUrl = useMemo(() => {
+    const params = new URLSearchParams();
+    params.set("demo", "1");
+    if (activeTenant.id !== "rheindorf") params.set("fraktion", activeTenant.id);
     if (customName.trim()) params.set("name", customName.trim());
     if (customRegion.trim()) params.set("region", customRegion.trim());
-    if (customHex && customHex !== activeTenant.colors.primary) params.set("color", customHex);
+    const basePreset = TENANT_PRESETS.find((p) => p.id === activeTenant.id);
+    if (customHex && basePreset && customHex.toLowerCase() !== basePreset.colors.primary.toLowerCase()) {
+      params.set("color", customHex);
+    }
     return `${originBase}?${params.toString()}`;
+  }, [originBase, activeTenant.id, customName, customRegion, customHex]);
+
+  const qrSvgMarkup = useMemo(
+    () => generateQrSvgMarkup(flyerUrl, activeTenant.colors.primaryDark, "#ffffff"),
+    [flyerUrl, activeTenant.colors.primaryDark]
+  );
+
+  const year = new Date().getFullYear();
+
+  const demoInboxItems: DemoInboxItem[] = useMemo(() => {
+    const loc0 = activeTenant.locations[0] || "Innenstadt";
+    const loc1 = activeTenant.locations[1] || "Nordstadt";
+    const loc2 = activeTenant.locations[2] || "Südstadt";
+    const prefix = activeTenant.codePrefix;
+    const recipient = activeTenant.recipientTitle;
+
+    return [
+      {
+        id: `${prefix}-${year}-4821`,
+        time: "Heute, 08:42",
+        location: loc0,
+        topic: "Straßen, Radwege & Verkehr",
+        committee: "Ausschuss für Mobilität & Infrastruktur",
+        sender: "Sabine K. (Anwohnerin)",
+        senderEmail: "s.krueger@beispiel.de",
+        status: "Neu",
+        hasPhoto: true,
+        hasGps: true,
+        subject: "Fehlende Beleuchtung & enge Querung am Schulweg",
+        body: `Guten Tag, am Fuß- und Radweg Höhe Bahnhofstraße in ${loc0} fallen seit zwei Wochen zwei Laternen aus. Morgens um 7:30 Uhr sind die Kinder beim Überqueren kaum zu sehen. Ich habe ein Foto und den genauen Standort angehängt.`,
+        motionDraft: `An die Verwaltung / den Ausschuss für Mobilität & Infrastruktur\nAbsender: ${recipient}\nBezug: Bürgerhinweis [${prefix}-${year}-4821 · ${loc0}]\n\nBetreff: Prüfantrag – Wiederherstellung der Straßenbeleuchtung und Verkehrsschau im Bereich Bahnhofstraße (${loc0})\n\nBeschlussvorschlag:\nDie Verwaltung wird gebeten zu prüfen,\n1. warum die Straßenbeleuchtung am Fuß- und Radweg im Bereich Bahnhofstraße (${loc0}) ausgefallen ist und wann die Instandsetzung erfolgt,\n2. ob im Rahmen einer kurzfristigen Verkehrsschau zusätzliche Markierungen oder eine Querungshilfe zur Schulwegsicherheit eingerichtet werden können.\n\nBegründung:\nAus der Bürgerschaft liegen konkrete Hinweise inkl. Fotodokumentation vor, dass die Sichtverhältnisse in den Morgenstunden für Schulkinder und Radfahrende erheblich eingeschränkt sind.`,
+      },
+      {
+        id: `${prefix}-${year}-4817`,
+        time: "Gestern, 17:15",
+        location: loc1,
+        topic: "Schule, Kita & Familie",
+        committee: "Ausschuss für Schule, Bildung & Jugend",
+        sender: "Martin W. (Elternbeirat)",
+        senderEmail: "m.weber@beispiel.de",
+        status: "Neu",
+        hasPhoto: true,
+        hasGps: false,
+        subject: "Spielplatz-Umzäunung an der Grundschule defekt",
+        body: `Hallo zusammen, am Spielplatz neben der Grundschule in ${loc1} ist das Holztor zur Straße hin ausgebrochen. Kleinere Kinder können direkt auf den Parkplatz laufen. Vielleicht können Sie das kurzfristig an den Bauhof weitergeben.`,
+        motionDraft: `An die Verwaltung / den Ausschuss für Schule, Bildung & Jugend\nAbsender: ${recipient}\nBezug: Bürgerhinweis [${prefix}-${year}-4817 · ${loc1}]\n\nBetreff: Kurzfristige Instandsetzung der Umzäunung am Spielplatz Grundschule (${loc1})\n\nAnfrage / Bitte um Prüfung:\n1. Bis wann kann das beschädigte Zugangstor zur Straße durch den Bauhof verkehrssicher instand gesetzt werden?\n2. Wann fand die letzte Sicherheitsprüfung der Einfriedung statt?\n\nBegründung:\nNach Rückmeldung aus dem Elternbeirat (inkl. Foto) besteht aktuell keine geschlossene Abtrennung zum angrenzenden Parkplatz.`,
+      },
+      {
+        id: `${prefix}-${year}-4804`,
+        time: "Vor 2 Tagen",
+        location: loc2,
+        topic: "Bus, Bahn & Pendleralltag",
+        committee: "Verkehrsausschuss & Nahverkehr",
+        sender: "Anonym eingereicht",
+        senderEmail: "— (anonymer Hinweis)",
+        status: "In Bearbeitung",
+        hasPhoto: false,
+        hasGps: true,
+        subject: "Abendlicher Anschlussbus wartet 2 Minuten zu kurz",
+        body: `Wenn die Regionalbahn abends um 19:41 Uhr nur drei Minuten Verspätung hat, fährt der Anschlussbus Richtung ${loc2} direkt vor der Nase weg. Danach muss man 30 Minuten warten. Eine kleine Pufferzeit würde vielen Pendlern helfen.`,
+        motionDraft: `An den Verkehrsausschuss & die Nahverkehrsgesellschaft\nAbsender: ${recipient}\nBezug: Bürgerhinweis [${prefix}-${year}-4804 · ${loc2}]\n\nBetreff: Kleine Anfrage – Anschlusssicherung Buslinie Richtung ${loc2} im Abendverkehr\n\nFragen an die Verwaltung / den Verkehrsbetrieb:\n1. Besteht für die abendliche Anschlussfahrt (ab ca. 19:41 Uhr Richtung ${loc2}) eine definierte Wartezeitregelung bei leichten Zugverspätungen?\n2. Kann die Abfahrtszeit bzw. der Übergangspuffer um 3–4 Minuten angepasst werden, um reguläre Anschlüsse zu sichern?`,
+      },
+    ];
+  }, [activeTenant.locations, activeTenant.codePrefix, activeTenant.recipientTitle, year]);
+
+  const activeMail = demoInboxItems[selectedInboxIdx] || demoInboxItems[0];
+
+  const copyText = async (text: string, onSuccess: () => void) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      onSuccess();
+    } catch {
+      // Fallback for non-HTTPS local testing
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        onSuccess();
+      } catch {
+        // ignore
+      }
+      document.body.removeChild(ta);
+    }
   };
 
-  const campaignUrl = buildShareUrl();
-
-  const handleCopyCampaignUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(campaignUrl);
+  const handleCopyCampaignUrl = () => {
+    copyText(flyerUrl, () => {
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      // ignore
-    }
+    });
+  };
+
+  const handleCopyPitchUrl = () => {
+    copyText(pitchUrl, () => {
+      setCopiedPitchLink(true);
+      window.setTimeout(() => setCopiedPitchLink(false), 2200);
+    });
+  };
+
+  const handleCopyMotion = (item: DemoInboxItem) => {
+    copyText(item.motionDraft, () => {
+      setCopiedMotionId(item.id);
+      window.setTimeout(() => setCopiedMotionId(null), 2400);
+    });
+  };
+
+  const handleDownloadQrSvg = () => {
+    const slug = `${activeTenant.codePrefix}-${demoCity}`
+      .toLowerCase()
+      .replace(/ä/g, "ae")
+      .replace(/ö/g, "oe")
+      .replace(/ü/g, "ue")
+      .replace(/ß/g, "ss")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+    const blob = new Blob([qrSvgMarkup], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `buergerbrief-qr-${slug}.svg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -133,11 +299,11 @@ export default function FraktionsShowcase({
             <SlidersHorizontal className="w-3.5 h-3.5 text-ink-muted" />
           </button>
         ) : (
-          <div className="w-full sm:w-[340px] rounded-2xl bg-white border border-border-strong shadow-[0_20px_48px_-12px_rgba(20,22,27,0.2)] p-4 space-y-4">
+          <div className="w-full sm:w-[348px] rounded-2xl bg-white border border-border-strong shadow-[0_20px_48px_-12px_rgba(20,22,27,0.2)] p-4 space-y-3.5">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
               <div>
                 <p className="text-xs font-semibold text-ink">White-Label Vorschau</p>
-                <p className="text-[11px] text-ink-muted">Mandant &amp; Farbschema live wechseln</p>
+                <p className="text-[11px] text-ink-muted">Mandant, Farbe &amp; Pitch-Link live testen</p>
               </div>
               <button
                 type="button"
@@ -187,7 +353,7 @@ export default function FraktionsShowcase({
                   setCustomName(val);
                   applyLiveCustomization(val, customRegion, customHex);
                 }}
-                placeholder="Name (z. B. CDU-Fraktion Hürth)"
+                placeholder="Name (z. B. CDU-Fraktion Brühl)"
                 className="w-full px-2.5 py-2 rounded-lg border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
               />
               <div className="flex items-center gap-2">
@@ -199,7 +365,7 @@ export default function FraktionsShowcase({
                     setCustomRegion(val);
                     applyLiveCustomization(customName, val, customHex);
                   }}
-                  placeholder="Stadt / Kreis (z. B. Hürth)"
+                  placeholder="Stadt / Kreis (z. B. Brühl)"
                   className="flex-1 px-2.5 py-2 rounded-lg border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
                 />
                 <input
@@ -226,16 +392,28 @@ export default function FraktionsShowcase({
               </div>
             </div>
 
-            <div className="pt-2.5 border-t border-border flex items-center justify-between">
+            <div className="pt-2.5 border-t border-border flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={handleCopyPitchUrl}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft hover:text-ink cursor-pointer"
+              >
+                {copiedPitchLink ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                ) : (
+                  <Link2 className="w-3.5 h-3.5 text-ink-muted" />
+                )}
+                {copiedPitchLink ? "Pitch-Link kopiert!" : "Demo-Link kopieren"}
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setIsPopoverOpen(false);
-                  onOpenModal();
+                  onOpenModal("inbox");
                 }}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
               >
-                Alle Infos für Fraktionen &amp; Flyer-Links
+                Posteingang &amp; QR
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -243,201 +421,530 @@ export default function FraktionsShowcase({
         )}
       </div>
 
-      {/* Executive White-Label Info Modal (also gives Mobile users 1-tap Preset Switching!) */}
+      {/* 3-Tab Executive White-Label Modal */}
       {isModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="fraktions-modal-title"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5"
         >
-          <div className="absolute inset-0 bg-ink/50 backdrop-blur-xs" onClick={onCloseModal} />
+          <div className="absolute inset-0 bg-ink/55 backdrop-blur-xs" onClick={onCloseModal} />
 
-          <div className="relative bg-white w-full max-w-3xl max-h-[90dvh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
+          <div className="relative bg-white w-full max-w-4xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
             <div className="h-1 bg-brand shrink-0" />
 
-            <div className="px-5 sm:px-6 py-4 bg-paper border-b border-border flex items-center justify-between gap-4 shrink-0">
-              <div>
-                <p className="text-xs font-semibold text-brand">White-Label-System · rheindorf.digital</p>
-                <h2 id="fraktions-modal-title" className="text-lg sm:text-xl font-bold text-ink mt-0.5">
-                  Digitaler Bürgerbrief für Fraktionen &amp; Verbände
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={onCloseModal}
-                aria-label="Schließen"
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink rounded-xl hover:bg-surface cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 sm:p-7 overflow-y-auto space-y-6 text-sm text-ink-soft leading-relaxed">
-              {/* Mobile & Desktop 1-Tap Preset Bar inside Modal */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-ink">Farb- &amp; Fraktions-Design live testen:</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {TENANT_PRESETS.map((preset) => {
-                    const active = activeTenant.id === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => onSelectTenant(preset)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? "bg-ink text-white border-ink font-semibold"
-                            : "bg-surface/70 hover:bg-surface border-border text-ink-soft"
-                        }`}
-                      >
-                        <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: preset.colors.primary }}
-                        />
-                        {preset.shortTag}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Realistic Fraktionsbüro Inbox Preview */}
-              <div className="rounded-xl border border-border bg-[#faf8f4] p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
-                    <Inbox className="w-4 h-4 text-brand" />
-                    So kommt jede Meldung im Postfach Ihrer Geschäftsstelle an:
-                  </span>
-                  <span className="font-mono text-[11px] text-brand font-semibold">
-                    {activeTenant.codePrefix}-{new Date().getFullYear()}-4821
-                  </span>
-                </div>
-                <div className="rounded-lg bg-white border border-border p-3 text-xs space-y-1">
-                  <p className="font-semibold text-ink">
-                    Betreff: [{activeTenant.codePrefix}-{new Date().getFullYear()}-4821 · {demoCity}] Straßen, Radwege
-                    &amp; Verkehr
-                  </p>
-                  <p className="text-ink-muted">
-                    <strong>Fachausschuss:</strong> Ausschuss für Mobilität &amp; Infrastruktur ·{" "}
-                    <strong>Standort:</strong> OpenStreetMap-Pin + komprimiertes Foto im Anhang
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="rounded-xl border border-border p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-ink font-semibold">
-                    <Building2 className="w-4 h-4 text-brand" />
-                    <span>Ausschuss-Vorstrukturierung</span>
-                  </div>
-                  <p className="text-xs text-ink-muted leading-relaxed">
-                    Jede Meldung kommt mit Vorgangs-ID, Ortsteil und passendem Fachausschuss bei Ihrer Geschäftsstelle
-                    an.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-border p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-ink font-semibold">
-                    <MapPin className="w-4 h-4 text-brand" />
-                    <span>Foto &amp; Standort-Pin</span>
-                  </div>
-                  <p className="text-xs text-ink-muted leading-relaxed">
-                    Smartphone-Fotos werden automatisch komprimiert; optional kann direkt vor Ort ein GPS-Punkt gesetzt
-                    werden.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-border p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-ink font-semibold">
-                    <FileCheck2 className="w-4 h-4 text-brand" />
-                    <span>Sichtbarer Leistungsnachweis</span>
-                  </div>
-                  <p className="text-xs text-ink-muted leading-relaxed">
-                    Zeigen Sie transparent und anonymisiert, welche Bürgerhinweise Ihre Fraktion in Anträge und Lösungen
-                    übersetzt hat.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-border p-4 space-y-1.5">
-                  <div className="flex items-center gap-2 text-ink font-semibold">
-                    <ShieldCheck className="w-4 h-4 text-brand" />
-                    <span>DSGVO-sauber ohne Cookie-Banner</span>
-                  </div>
-                  <p className="text-xs text-ink-muted leading-relaxed">
-                    Lokal eingebundene Schriften, kein Tracking durch Drittanbieter und optionaler anonymer Versand.
-                  </p>
-                </div>
-              </div>
-
-              {/* Clean Campaign URL Generator */}
-              <div className="rounded-xl border border-border bg-surface/70 p-4 sm:p-5 space-y-3">
+            {/* Modal Header */}
+            <div className="px-5 sm:px-6 pt-4 pb-3 bg-paper border-b border-border shrink-0 space-y-3">
+              <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-semibold text-ink">
-                    Direkt-Links für Ortsverbands-Flyer &amp; Plakat-QR-Codes
-                  </p>
-                  <p className="text-xs text-ink-muted mt-0.5">
-                    Über <code className="px-1 py-0.5 rounded bg-white border border-border">?kommune=…</code> ist der
-                    jeweilige Ort beim Öffnen direkt vorausgewählt:
-                  </p>
+                  <p className="text-xs font-semibold text-brand">White-Label-System · rheindorf.digital</p>
+                  <h2 id="fraktions-modal-title" className="text-lg sm:text-xl font-bold text-ink mt-0.5">
+                    Digitaler Bürgerbrief für Fraktionen &amp; Verbände
+                  </h2>
                 </div>
+                <button
+                  type="button"
+                  onClick={onCloseModal}
+                  aria-label="Schließen"
+                  className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink rounded-xl hover:bg-surface cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {activeTenant.locations.slice(0, 6).map((city) => (
+              {/* 3 Tabs */}
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist">
+                {[
+                  { id: "design" as const, label: "Live-Design & Pitch-Link", icon: SlidersHorizontal },
+                  { id: "inbox" as const, label: "Fraktions-Posteingang", icon: Inbox },
+                  { id: "qr" as const, label: "Flyer-QR & Pakete", icon: QrCode },
+                ].map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
                     <button
-                      key={city}
+                      key={tab.id}
                       type="button"
-                      onClick={() => setDemoCity(city)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-                        demoCity === city
-                          ? "bg-brand text-white border-brand"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-ink text-white border-ink shadow-xs"
                           : "bg-white hover:bg-surface text-ink-soft border-border"
                       }`}
                     >
-                      {city}
+                      <tab.icon className="w-3.5 h-3.5" />
+                      {tab.label}
                     </button>
-                  ))}
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="flex-1 px-3 py-2 rounded-lg bg-white border border-border font-mono text-xs text-ink truncate">
-                    {campaignUrl}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyCampaignUrl}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-surface border border-border-strong text-xs font-medium text-ink cursor-pointer"
-                    >
-                      {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copiedLink ? "Kopiert" : "Kopieren"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onTestKommuneLink(demoCity);
-                        onCloseModal();
-                      }}
-                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-ink text-white text-xs font-medium cursor-pointer"
-                    >
-                      Testen
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
+                  );
+                })}
               </div>
+            </div>
 
-              {/* Party-Neutral Agency CTA */}
-              <div className="rounded-xl bg-ink text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            {/* Modal Body */}
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm text-ink-soft leading-relaxed">
+              {/* TAB 1: LIVE-DESIGN & PITCH-LINK */}
+              {activeTab === "design" && (
+                <>
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-semibold text-ink">1. Farb- &amp; Fraktions-Design live testen:</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {TENANT_PRESETS.map((preset) => {
+                        const active = activeTenant.id === preset.id && !customName && !customRegion;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setCustomName("");
+                              setCustomRegion("");
+                              onSelectTenant(preset);
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                              active
+                                ? "bg-ink text-white border-ink font-semibold"
+                                : "bg-surface/70 hover:bg-surface border-border text-ink-soft"
+                            }`}
+                          >
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: preset.colors.primary }}
+                            />
+                            {preset.shortTag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Customizer + Shareable Pitch URL */}
+                  <div className="rounded-xl border border-border bg-[#faf8f4] p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-ink">
+                        2. Auf Ihre eigene Fraktion anpassen &amp; Demo-Link teilen
+                      </p>
+                      {(customName || customRegion || activeTenant.id !== "rheindorf") && (
+                        <button
+                          type="button"
+                          onClick={handleResetToOriginal}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted hover:text-ink cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          Zurücksetzen
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                      <input
+                        type="text"
+                        value={customName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomName(val);
+                          applyLiveCustomization(val, customRegion, customHex);
+                        }}
+                        placeholder="Fraktionsname (z. B. CDU-Fraktion Brühl)"
+                        className="sm:col-span-6 px-3 py-2 rounded-lg bg-white border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
+                      />
+                      <input
+                        type="text"
+                        value={customRegion}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomRegion(val);
+                          applyLiveCustomization(customName, val, customHex);
+                        }}
+                        placeholder="Stadt / Kreis (z. B. Brühl)"
+                        className="sm:col-span-4 px-3 py-2 rounded-lg bg-white border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
+                      />
+                      <div className="sm:col-span-2 flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-border-strong">
+                        <input
+                          type="color"
+                          aria-label="Markenfarbe wählen"
+                          value={customHex}
+                          onChange={(e) => {
+                            const hex = e.target.value;
+                            setCustomHex(hex);
+                            applyLiveCustomization(customName, customRegion, hex);
+                          }}
+                          className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
+                        />
+                        <span className="font-mono text-[11px] text-ink-muted uppercase truncate">{customHex}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <div className="flex-1 px-3 py-2 rounded-lg bg-white border border-border font-mono text-xs text-ink truncate">
+                        {pitchUrl}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleCopyPitchUrl}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer"
+                      >
+                        {copiedPitchLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+                        {copiedPitchLink ? "Link kopiert!" : "Vorschau-Link kopieren"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 4 Core Benefits */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-border p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-ink font-semibold text-xs sm:text-sm">
+                        <Building2 className="w-4 h-4 text-brand shrink-0" />
+                        <span>Ausschuss-Vorstrukturierung</span>
+                      </div>
+                      <p className="text-xs text-ink-muted leading-relaxed">
+                        Jede Meldung landet mit Vorgangs-ID, Ortsteil und passendem Fachausschuss direkt bei Ihrer
+                        Geschäftsstelle.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-ink font-semibold text-xs sm:text-sm">
+                        <MapPin className="w-4 h-4 text-brand shrink-0" />
+                        <span>Foto &amp; Standort-Pin</span>
+                      </div>
+                      <p className="text-xs text-ink-muted leading-relaxed">
+                        Handyfotos werden automatisch komprimiert; Bürger können direkt vor Ort den genauen
+                        OpenStreetMap-Punkt mitsenden.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-ink font-semibold text-xs sm:text-sm">
+                        <FileCheck2 className="w-4 h-4 text-brand shrink-0" />
+                        <span>Sichtbarer Leistungsnachweis</span>
+                      </div>
+                      <p className="text-xs text-ink-muted leading-relaxed">
+                        Zeigen Sie transparent und anonymisiert, welche Hinweise Ihre Fraktion in Anträge und Lösungen
+                        übersetzt hat.
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl border border-border p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-ink font-semibold text-xs sm:text-sm">
+                        <ShieldCheck className="w-4 h-4 text-brand shrink-0" />
+                        <span>DSGVO-sauber ohne Cookie-Banner</span>
+                      </div>
+                      <p className="text-xs text-ink-muted leading-relaxed">
+                        Lokal eingebundene Schriften, kein Tracking durch Drittanbieter und optionaler anonymer Versand.
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* TAB 2: INTERACTIVE FRAKTIONS-POSTEINGANG DEMO */}
+              {activeTab === "inbox" && (
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-ink">
+                        So kommen Bürgerbriefe im Postfach von {activeTenant.recipientTitle} an
+                      </p>
+                      <p className="text-xs text-ink-muted">
+                        Klicken Sie auf einen Vorgang und testen Sie die 1-Klick-Antragsvorlage für Ihren Fachausschuss.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[11px] text-ink-soft self-start sm:self-auto">
+                      {activeTenant.email}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+                    {/* Left list */}
+                    <div className="md:col-span-5 space-y-2">
+                      {demoInboxItems.map((item, idx) => {
+                        const isSelected = idx === selectedInboxIdx;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setSelectedInboxIdx(idx)}
+                            className={`w-full text-left rounded-xl border p-3.5 transition-all cursor-pointer ${
+                              isSelected
+                                ? "bg-brand-tint border-brand/40 shadow-xs"
+                                : "bg-white hover:bg-surface/60 border-border"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="font-mono text-[11px] font-semibold text-brand">{item.id}</span>
+                              <span className="text-[11px] text-ink-muted">{item.time}</span>
+                            </div>
+                            <p className="text-xs font-bold text-ink leading-snug line-clamp-1">{item.subject}</p>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                              <span className="px-2 py-0.5 rounded-md bg-white border border-border text-[11px] font-medium text-ink-soft">
+                                {item.location}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                                  item.status === "Neu"
+                                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                    : "bg-amber-50 text-amber-800 border border-amber-200"
+                                }`}
+                              >
+                                {item.status}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Right detail preview */}
+                    <div className="md:col-span-7 rounded-xl border border-border bg-[#faf8f4] p-4 sm:p-5 flex flex-col justify-between gap-4">
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+                          <div>
+                            <p className="font-mono text-[11px] font-semibold text-brand">
+                              [{activeMail.id} · {activeMail.location}]
+                            </p>
+                            <h3 className="text-sm font-bold text-ink mt-0.5">{activeMail.subject}</h3>
+                          </div>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-border text-[11px] font-semibold text-ink">
+                            <Building2 className="w-3 h-3 text-brand" />
+                            {activeMail.committee}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          <div className="rounded-lg bg-white border border-border px-3 py-2">
+                            <span className="text-ink-muted block text-[11px]">Absender</span>
+                            <span className="font-medium text-ink">{activeMail.sender}</span>
+                          </div>
+                          <div className="rounded-lg bg-white border border-border px-3 py-2">
+                            <span className="text-ink-muted block text-[11px]">Themenfeld</span>
+                            <span className="font-medium text-ink">{activeMail.topic}</span>
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-white border border-border p-3.5 text-xs text-ink-soft leading-relaxed">
+                          {activeMail.body}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          {activeMail.hasPhoto && (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-border text-ink-soft">
+                              <Paperclip className="w-3 h-3 text-brand" />
+                              foto-vor-ort.jpg (komprimiert, 185 KB)
+                            </span>
+                          )}
+                          {activeMail.hasGps && (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-border text-ink-soft">
+                              <MapPin className="w-3 h-3 text-brand" />
+                              OpenStreetMap-Standortpin enthalten
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* 1-Click Committee Motion Copy */}
+                      <div className="pt-3 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <p className="text-[11px] text-ink-muted">
+                          Direkt weiterverarbeiten für die nächste Ausschusssitzung:
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyMotion(activeMail)}
+                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+                        >
+                          {copiedMotionId === activeMail.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              Prüfantrag kopiert!
+                            </>
+                          ) : (
+                            <>
+                              <FileText className="w-3.5 h-3.5" />
+                              Prüfantrag / Anfrage kopieren
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: FLYER-QR DOWNLOAD & TRANSPARENTE PAKETE */}
+              {activeTab === "qr" && (
+                <div className="space-y-6">
+                  {/* Live Print-Ready SVG QR Code Generator */}
+                  <div className="rounded-xl border border-border bg-surface/60 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                    <div className="md:col-span-4 flex flex-col items-center justify-center">
+                      <div className="bg-white p-3 rounded-2xl border border-border-strong shadow-xs w-44 h-44 flex items-center justify-center">
+                        <div
+                          className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
+                          aria-label={`QR-Code für ${demoCity}`}
+                          dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
+                        />
+                      </div>
+                      <p className="text-[11px] font-medium text-ink-muted mt-2 text-center">
+                        Vektor-SVG · druckfertig für Flyer &amp; Plakate
+                      </p>
+                    </div>
+
+                    <div className="md:col-span-8 space-y-3.5">
+                      <div>
+                        <p className="text-sm font-bold text-ink">
+                          Ortsteil-QR-Code für Wahlkreis-Flyer &amp; Hauswurfsendungen
+                        </p>
+                        <p className="text-xs text-ink-muted mt-0.5">
+                          Wählen Sie einen Ortsteil – beim Scannen ist die Kommune im Briefbogen direkt vorausgewählt.
+                          100 % lokal im Browser erzeugt (keine externe QR-API).
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeTenant.locations.slice(0, 6).map((city) => (
+                          <button
+                            key={city}
+                            type="button"
+                            onClick={() => setDemoCity(city)}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                              demoCity === city
+                                ? "bg-brand text-white border-brand"
+                                : "bg-white hover:bg-surface text-ink-soft border-border"
+                            }`}
+                          >
+                            {city}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="px-3 py-2 rounded-lg bg-white border border-border font-mono text-xs text-ink truncate">
+                        {flyerUrl}
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={handleDownloadQrSvg}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          QR-Code als SVG laden
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCopyCampaignUrl}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-surface border border-border-strong text-xs font-medium text-ink cursor-pointer"
+                        >
+                          {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedLink ? "Kopiert" : "Link kopieren"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onTestKommuneLink(demoCity);
+                            onCloseModal();
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-ink text-white text-xs font-medium cursor-pointer"
+                        >
+                          Live testen
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Clean 3-Tier Package Overview */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                      <p className="text-sm font-bold text-ink">Einsatzmöglichkeiten &amp; Pakete</p>
+                      <p className="text-xs text-ink-muted">
+                        Startklar in 48 Stunden · Abrechenbar über Fraktions- oder Verbandsetat
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {[
+                        {
+                          title: "Einzelmandat & Wahlkampf",
+                          subtitle: "Ratsmitglieder & BM-Kandidaturen",
+                          highlight: false,
+                          points: [
+                            "Persönlicher Briefbogen im eigenen Design",
+                            "Foto-Upload & Standort-Pin inklusive",
+                            "Eigene Domain & DSGVO-Texte",
+                            "Einrichtung innerhalb von 48 Stunden",
+                          ],
+                        },
+                        {
+                          title: "Rats- & Kreistagsfraktion",
+                          subtitle: "Für Fraktionen & Geschäftsstellen",
+                          highlight: true,
+                          points: [
+                            "Themen-Routing je Fachausschuss",
+                            "Vorgangs-IDs & Leistungsnachweis-Board",
+                            "Team-Vorstellung der Fachsprecher",
+                            "Druckfertige QR-Codes für alle Ortsteile",
+                          ],
+                        },
+                        {
+                          title: "Kreis- & Ortsverbände",
+                          subtitle: "Mehrere Kommunen auf einer Plattform",
+                          highlight: false,
+                          points: [
+                            "Alle Städte & Ortsteile zentral abgebildet",
+                            "Eigene Kampagnen-Links je Ortsverband",
+                            "Individuelle Empfänger-Zuordnung",
+                            "Persönliche Betreuung & laufende Pflege",
+                          ],
+                        },
+                      ].map((pkg) => (
+                        <div
+                          key={pkg.title}
+                          className={`rounded-xl border p-4 flex flex-col justify-between gap-3 ${
+                            pkg.highlight
+                              ? "border-brand/50 bg-brand-tint/60 ring-1 ring-brand/20"
+                              : "border-border bg-white"
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="text-sm font-bold text-ink">{pkg.title}</h3>
+                              {pkg.highlight && (
+                                <span className="px-2 py-0.5 rounded-full bg-brand text-white text-[10px] font-semibold">
+                                  Empfohlen
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-ink-muted mt-0.5">{pkg.subtitle}</p>
+                            <ul className="mt-3 space-y-1.5 text-xs text-ink-soft">
+                              {pkg.points.map((pt) => (
+                                <li key={pt} className="flex items-start gap-1.5">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
+                                  <span>{pt}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Persistent Party-Neutral Agency CTA */}
+              <div className="rounded-xl bg-ink text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold">Unverbindliche Einrichtung für Ihre Fraktion anfragen</p>
                   <p className="text-xs text-stone-400 mt-0.5">
-                    Parteineutrale Umsetzung im Design Ihrer Fraktion inkl. eigener Domain &amp; Ausschuss-Struktur.
+                    Parteineutrale Umsetzung im Design Ihrer Fraktion inkl. eigener Domain, Ausschuss-Struktur &amp;
+                    Flyer-QR-Codes.
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
                   <a
-                    href="mailto:kontakt@rheindorf.digital?subject=Anfrage%3A%20Digitaler%20B%C3%BCrgerbrief%20f%C3%BCr%20unsere%20Fraktion"
+                    href={`mailto:kontakt@rheindorf.digital?subject=${encodeURIComponent(
+                      `Anfrage: Digitaler Bürgerbrief für ${activeTenant.id === "rheindorf" ? "unsere Fraktion" : activeTenant.recipientTitle}`
+                    )}`}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors"
                   >
                     Anfrage senden
