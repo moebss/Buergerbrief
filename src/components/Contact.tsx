@@ -102,7 +102,7 @@ export default function Contact({ tenant }: ContactProps) {
                 <div className="rounded-3xl overflow-hidden bg-white border border-border shadow-[0_18px_42px_-16px_rgba(22,24,31,0.14)]">
                   {isRheindorf ? (
                     <img
-                      src={`${import.meta.env.BASE_URL}alexander-rheindorf-portrait.jpg`}
+                      src={`${import.meta.env.BASE_URL}alexander-rheindorf.jpg`}
                       alt="Alexander Rheindorf – Kommunalpolitiker im Rhein-Erft-Kreis"
                       className="w-full aspect-[4/4.2] object-cover object-top"
                       loading="lazy"

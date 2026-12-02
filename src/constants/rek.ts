@@ -155,7 +155,7 @@ export const TENANT_PRESETS: TenantPreset[] = [
     recipientLocation: "Bergheim",
     email: "alexander.rheindorf@fdp-rek.de",
     responseSla: "Antwort in 2–4 Tagen",
-    portraitUrl: "alexander-rheindorf.jpg",
+    portraitUrl: "alexander-rheindorf-portrait.jpg",
     heroImageUrl: "hero-bg.png",
     locationsLabel: "Kommune",
     locations: [...REK_KOMMUNEN],
