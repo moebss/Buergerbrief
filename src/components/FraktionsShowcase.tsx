@@ -770,32 +770,76 @@ export default function FraktionsShowcase({
                 </div>
               )}
 
-              {/* TAB 3: FLYER-QR DOWNLOAD & TRANSPARENTE PAKETE */}
+              {/* TAB 3: LIVE FLYER-MOCKUP, QR-DOWNLOAD & TRANSPARENTE PAKETE */}
               {activeTab === "qr" && (
                 <div className="space-y-6">
-                  {/* Live Print-Ready SVG QR Code Generator */}
+                  {/* Live DIN-A6 Flyer Mockup + SVG QR Generator */}
                   <div className="rounded-xl border border-border bg-surface/60 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                    <div className="md:col-span-4 flex flex-col items-center justify-center">
-                      <div className="bg-white p-3 rounded-2xl border border-border-strong shadow-xs w-44 h-44 flex items-center justify-center">
+                    {/* Left: Tactile DIN-A6 Wahlkreis-Flyer Mockup with real scannable QR */}
+                    <div className="md:col-span-5 flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-stone-200/75 via-stone-100 to-stone-200/50 border border-border/80 p-4">
+                      <div className="w-full max-w-[272px] rounded-xl bg-white shadow-[0_18px_38px_-14px_rgba(20,22,27,0.3)] border border-stone-200 overflow-hidden">
+                        {/* Flyer Brand Header */}
                         <div
-                          className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
-                          aria-label={`QR-Code für ${demoCity}`}
-                          dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
-                        />
+                          className="px-4 py-3.5 text-white"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, var(--color-brand) 0%, var(--color-brand-dark) 100%)",
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-white/85">
+                            <span className="truncate">{activeTenant.brandName}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-white/15 shrink-0">{demoCity}</span>
+                          </div>
+                          <p className="text-[15px] font-bold leading-tight mt-1.5">
+                            Wo drückt in {demoCity} der Schuh?
+                          </p>
+                        </div>
+
+                        {/* Flyer Body + Scannable QR */}
+                        <div className="px-3.5 py-3 space-y-2.5 bg-white">
+                          <p className="text-[11px] text-ink-soft leading-snug">
+                            Schlagloch, Schulweg oder Busanschluss? Code scannen, Foto anhängen &amp; direkt an{" "}
+                            <strong className="text-ink font-semibold">{activeTenant.recipientTitle}</strong> senden.
+                          </p>
+
+                          <div className="flex items-center gap-2.5 rounded-lg bg-[#faf8f4] border border-border p-2">
+                            <div className="bg-white p-1 rounded-md border border-border/80 w-[84px] h-[84px] shrink-0 flex items-center justify-center">
+                              <div
+                                className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
+                                aria-label={`Scanbarer Flyer-QR-Code für ${demoCity}`}
+                                dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
+                              />
+                            </div>
+                            <div className="min-w-0 space-y-1 text-[10px] text-ink-soft leading-tight">
+                              <p className="font-bold text-ink text-[11px]">Direkt vom Handy:</p>
+                              <p>1. Kamera draufhalten</p>
+                              <p className="truncate">2. {demoCity} ist gewählt</p>
+                              <p>3. In 30 Sek. absenden</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Flyer Footer Strip */}
+                        <div className="px-3.5 py-2 bg-[#16181f] text-white/80 flex items-center justify-between gap-2 text-[9.5px]">
+                          <span className="truncate">100 % vertraulich · {activeTenant.responseSla}</span>
+                          <span className="font-mono font-semibold text-white shrink-0">{activeTenant.codePrefix}</span>
+                        </div>
                       </div>
-                      <p className="text-[11px] font-medium text-ink-muted mt-2 text-center">
-                        Vektor-SVG · druckfertig für Flyer &amp; Plakate
+
+                      <p className="text-[11px] font-medium text-ink-muted mt-2.5 text-center">
+                        Beispiel: DIN-A6 Wahlkreis-Flyer · QR-Code direkt scanbar
                       </p>
                     </div>
 
-                    <div className="md:col-span-8 space-y-3.5">
+                    {/* Right: Controls & Download */}
+                    <div className="md:col-span-7 space-y-3.5">
                       <div>
                         <p className="text-sm font-bold text-ink">
-                          Ortsteil-QR-Code für Wahlkreis-Flyer &amp; Hauswurfsendungen
+                          Wahlkreis-Flyer &amp; Ortsteil-QR-Codes für Infostand &amp; Briefkasten
                         </p>
-                        <p className="text-xs text-ink-muted mt-0.5">
-                          Wählen Sie einen Ortsteil – beim Scannen ist die Kommune im Briefbogen direkt vorausgewählt.
-                          100 % lokal im Browser erzeugt (keine externe QR-API).
+                        <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                          Wählen Sie einen Ortsteil – Flyer-Mockup und QR-Code passen sich sofort an. Ideal für
+                          Hauswurfsendungen, Wahlplakate, Bürgerstammtische und Haustürgespräche.
                         </p>
                       </div>
 
