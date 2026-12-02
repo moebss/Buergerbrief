@@ -1,116 +1,124 @@
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { Menu, X, Send } from "lucide-react";
+import { Menu, X, Mail } from "lucide-react";
+import type { TenantPreset } from "../constants/rek";
 
 const NAV_LINKS = [
-    { name: "Start", href: "#" },
-    { name: "Schreib mir", href: "#schreib-mir" },
-    { name: "FAQ", href: "#faq" },
-    { name: "Kontakt", href: "#ansprechpartner" },
+  { name: "Nachricht schreiben", href: "#schreib-mir" },
+  { name: "Beispiele", href: "#wirkung" },
+  { name: "Über mich", href: "#ueber-mich" },
+  { name: "Fragen", href: "#faq" },
 ];
 
-export default function Navbar() {
-    const [isScrolled, setIsScrolled] = useState(false);
-    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+interface NavbarProps {
+  tenant: TenantPreset;
+  onOpenWhiteLabelModal: () => void;
+}
 
-    useEffect(() => {
-        const handleScroll = () => {
-            setIsScrolled(window.scrollY > 50);
-        };
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
+export default function Navbar({ tenant, onOpenWhiteLabelModal }: NavbarProps) {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-    return (
-        <nav
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${isScrolled
-                ? "py-3 md:py-4 bg-white/80 backdrop-blur-xl border-b border-gray-100 shadow-sm"
-                : "py-5 md:py-6 bg-transparent"
-                }`}
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <header
+      className={`sticky top-0 z-30 transition-all duration-200 ${
+        isScrolled
+          ? "bg-[#fbfaf7]/95 backdrop-blur-md border-b border-border shadow-[0_4px_20px_-12px_rgba(22,24,31,0.08)]"
+          : "bg-[#f8f5ef]/90 backdrop-blur-xs border-b border-border/70"
+      }`}
+    >
+      <div className="max-w-6xl mx-auto px-5 sm:px-6 h-14 sm:h-17 flex items-center justify-between gap-4">
+        {/* Friendly, Clear Brand Identity */}
+        <a
+          href="#top"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          className="flex items-center gap-3 min-w-0 group"
         >
+          <div className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shadow-xs group-hover:bg-brand-dark transition-colors shrink-0">
+            <Mail className="w-4.5 h-4.5" />
+          </div>
+          <div className="leading-tight min-w-0">
+            <span className="block text-[15.5px] font-bold tracking-[-0.02em] text-ink truncate">
+              {tenant.brandName}
+            </span>
+            <span className="block text-xs text-ink-muted truncate">{tenant.regionLabel}</span>
+          </div>
+        </a>
 
-            <div className="max-w-7xl mx-auto px-6 lg:px-8">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-rek-magenta flex items-center justify-center text-white shadow-lg">
-                            <Send className="w-4 h-4 translate-x-[1px] translate-y-[-1px]" />
-                        </div>
-                        <span className={`text-xl font-black tracking-tighter transition-colors ${isScrolled ? "text-gray-900" : "text-white"}`}>
-                            Bürgerbrief <span className="text-rek-magenta">REK</span>
-                        </span>
-                    </div>
+        {/* Desktop Links */}
+        <div className="hidden lg:flex items-center gap-6">
+          <nav className="flex items-center gap-5" aria-label="Hauptnavigation">
+            {NAV_LINKS.slice(1).map((link) => (
+              <a
+                key={link.name}
+                href={link.href}
+                className="text-sm font-medium text-ink-soft hover:text-brand transition-colors"
+              >
+                {link.name}
+              </a>
+            ))}
+            <button
+              type="button"
+              onClick={onOpenWhiteLabelModal}
+              className="text-sm font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+            >
+              Für Fraktionen
+            </button>
+          </nav>
 
-                    {/* Desktop Nav */}
-                    <div className="hidden md:flex items-center gap-8">
-                        {NAV_LINKS.map((link) => (
-                            <a
-                                key={link.name}
-                                href={link.href}
-                                className={`text-sm font-bold uppercase tracking-widest transition-colors hover:text-rek-magenta ${isScrolled ? "text-gray-600" : "text-white/80"
-                                    }`}
-                            >
-                                {link.name}
-                            </a>
-                        ))}
-                        <motion.a
-                            href="#buergerbrief"
-                            initial={false}
-                            animate={{
-                                opacity: isScrolled ? 1 : 0,
-                                x: isScrolled ? 0 : 20,
-                                scale: isScrolled ? 1 : 0.8
-                            }}
-                            className="px-6 py-2.5 bg-rek-magenta text-white text-sm font-bold rounded-xl shadow-lg shadow-rek-magenta/20"
-                        >
-                            Jetzt schreiben
-                        </motion.a>
-                    </div>
+          <a
+            href="#schreib-mir"
+            className="px-4.5 py-2.5 rounded-xl text-sm font-semibold bg-brand hover:bg-brand-dark text-white shadow-xs transition-all active:scale-[0.98]"
+          >
+            Anliegen melden
+          </a>
+        </div>
 
-                    {/* Mobile Toggle */}
-                    <button
-                        className={`md:hidden p-2 rounded-xl transition-colors ${isScrolled ? "text-gray-900 bg-gray-100" : "text-white bg-white/10"
-                            }`}
-                        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                    >
-                        {isMobileMenuOpen ? <X /> : <Menu />}
-                    </button>
-                </div>
-            </div>
+        {/* Mobile Menu Button */}
+        <button
+          type="button"
+          aria-expanded={isMobileMenuOpen}
+          aria-label={isMobileMenuOpen ? "Menü schließen" : "Menü öffnen"}
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          className="lg:hidden p-2.5 rounded-xl text-ink-soft bg-white border border-border hover:bg-surface transition-colors"
+        >
+          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
 
-            <AnimatePresence>
-                {isMobileMenuOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="md:hidden bg-white/95 backdrop-blur-2xl border-b border-gray-100 overflow-hidden shadow-2xl"
-                    >
-                        <div className="px-6 py-10 flex flex-col gap-8">
-                            {NAV_LINKS.map((link) => (
-                                <a
-                                    key={link.name}
-                                    href={link.href}
-                                    onClick={() => setIsMobileMenuOpen(false)}
-                                    className="text-xl font-bold text-gray-900 flex items-center justify-between active:text-rek-magenta transition-colors"
-                                >
-                                    {link.name}
-                                    <div className="w-2.5 h-2.5 rounded-full bg-rek-magenta shadow-lg shadow-rek-magenta/20" />
-                                </a>
-                            ))}
-                            <div className="pt-4 border-t border-gray-50">
-                                <a
-                                    href="#schreib-mir"
-                                    onClick={() => setIsMobileMenuOpen(false)}
-                                    className="w-full py-4 bg-rek-magenta text-white text-center font-bold rounded-2xl shadow-xl shadow-rek-magenta/20 block"
-                                >
-                                    Schreib mir
-                                </a>
-                            </div>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-        </nav>
-    );
+      {isMobileMenuOpen && (
+        <div className="lg:hidden bg-paper border-b border-border px-5 py-4 space-y-1 shadow-lg">
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.name}
+              href={link.href}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="block py-2.5 text-[15px] font-medium text-ink hover:text-brand"
+            >
+              {link.name}
+            </a>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              onOpenWhiteLabelModal();
+            }}
+            className="block w-full text-left py-2.5 text-sm font-medium text-ink-muted hover:text-ink"
+          >
+            Für Fraktionen &amp; Verbände
+          </button>
+        </div>
+      )}
+    </header>
+  );
 }

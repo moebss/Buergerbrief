@@ -1,17 +1,61 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bürgerbrief Rhein-Erft-Kreis</title>
-    <link rel="icon" type="image/png" href="/favicon.png" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bürgerbrief Rhein-Erft-Kreis – Direktkontakt zu Alexander Rheindorf</title>
+  <meta
+    name="description"
+    content="Schreib mir direkt, was dich im Rhein-Erft-Kreis bewegt – ob aus Bergheim, Kerpen, Brühl, Frechen, Hürth, Pulheim, Erftstadt, Bedburg, Wesseling oder Elsdorf. Persönlich gelesen und beantwortet von Alexander Rheindorf."
+  />
+  <meta name="theme-color" content="#12151c" />
+  <link rel="canonical" href="https://buergerbrief-rheinerft.de/" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
 
+  <!-- Lokale Schriften vorladen (100% DSGVO-konform, kein externer Server) -->
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="de_DE" />
+  <meta property="og:site_name" content="Bürgerbrief Rhein-Erft-Kreis" />
+  <meta property="og:title" content="Bürgerbrief Rhein-Erft-Kreis – Ich möchte wissen, was dich bewegt." />
+  <meta
+    property="og:description"
+    content="Kein Formschreiben, kein Umweg: Schreib Alexander Rheindorf direkt dein Anliegen aus dem Rhein-Erft-Kreis. Vertraulich, persönlich gelesen und auf Wunsch auch anonym."
+  />
+  <meta property="og:url" content="https://buergerbrief-rheinerft.de/" />
+  <meta property="og:image" content="https://buergerbrief-rheinerft.de/hero-bg.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Bürgerbrief Rhein-Erft-Kreis",
+      "url": "https://buergerbrief-rheinerft.de/",
+      "inLanguage": "de-DE",
+      "publisher": {
+        "@type": "Person",
+        "name": "Alexander Rheindorf",
+        "jobTitle": "Kommunalpolitiker im Rhein-Erft-Kreis",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Bergheim",
+          "postalCode": "50129",
+          "addressCountry": "DE"
+        }
+      }
+    }
+  </script>
 </head>
 
-<body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+<body class="bg-[#faf8f5] text-[#12151c] antialiased">
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
 </body>
 
 </html>

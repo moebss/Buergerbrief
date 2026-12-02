@@ -1,89 +1,226 @@
-import { motion } from "motion/react";
-import { Mail } from "lucide-react";
+import { useState } from "react";
+import { Mail, Copy, Check, MapPin, ArrowUp, HeartHandshake, Landmark, Home } from "lucide-react";
+import type { TenantPreset } from "../constants/rek";
 
-export default function Contact() {
+interface ContactProps {
+  tenant: TenantPreset;
+}
+
+export default function Contact({ tenant }: ContactProps) {
+  const [copied, setCopied] = useState(false);
+  const isFraktion = tenant.mode === "fraktion";
+  const isRheindorf = tenant.id === "rheindorf";
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(tenant.email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
   return (
-    <section id="ansprechpartner" className="py-20 md:py-32 bg-white relative overflow-hidden">
-
-      {/* Dynamic Background Elements */}
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-rek-gelb/10 rounded-full blur-[120px] -translate-y-1/2 translate-x-1/2" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-rek-magenta/5 rounded-full blur-[120px] translate-y-1/2 -translate-x-1/2" />
-
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-
-          {/* Image Side */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="relative"
-          >
-            <div className="aspect-[4/5] rounded-[2.5rem] overflow-hidden shadow-[0_32px_64px_-12px_rgba(0,0,0,0.15)] bg-gray-100">
-              <img
-                src={`${import.meta.env.BASE_URL}alexander-rheindorf-new.jpg`}
-                alt="Alexander Rheindorf"
-                className="w-full h-full object-cover object-[center_15%] scale-150 hover:scale-[1.6] transition-transform duration-700"
-              />
-            </div>
-            {/* Premium Decorative elements */}
-            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-rek-gelb/30 rounded-full blur-3xl animate-pulse" />
-            <div className="absolute -top-10 -left-10 w-40 h-40 bg-rek-magenta/20 rounded-full blur-3xl animate-pulse" />
-          </motion.div>
-
-          {/* Content Side */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="space-y-8"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="inline-block px-4 py-1.5 mb-2 rounded-full bg-rek-magenta/10 border border-rek-magenta/20"
-            >
-              <span className="text-sm font-bold tracking-widest text-rek-magenta uppercase">
-                Über mich
+    <section id="ueber-mich" className="py-14 sm:py-20 bg-paper border-b border-border">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        {isFraktion && tenant.teamMembers ? (
+          /* White-Label Fraktions-Vorstellung */
+          <div className="space-y-8">
+            <div className="max-w-2xl">
+              <span className="inline-block px-3 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-brand mb-3">
+                Über uns
               </span>
-            </motion.div>
-
-            <div>
-              <h3 className="text-4xl md:text-5xl font-black text-gray-900 mb-6 tracking-tight">
-                Warum ich das mache?
-              </h3>
-              <p className="text-xl text-gray-600 leading-relaxed font-light mb-8">
-                Politik fühlt sich oft weit weg an – Akten, Sitzungen, lange Wege. Aber die echten Themen liegen vor deiner Haustür. Ich mache das hier, weil ich davon überzeugt bin, dass gute Politik nur funktioniert, wenn wir im Gespräch bleiben.
+              <h2 className="text-2xl sm:text-3xl font-bold text-ink">
+                Echte Menschen statt anonymes Rathaus-Postfach
+              </h2>
+              <p className="mt-2.5 text-sm sm:text-base text-ink-soft leading-relaxed">
+                Hinter {tenant.recipientTitle} stehen engagierte Bürgerinnen und Bürger aus den Stadtteilen, die sich
+                ehrenamtlich im Rat und in den Ausschüssen einsetzen. Dein Hinweis landet direkt bei den Menschen, die
+                das Thema vor Ort anpacken können.
               </p>
-
-              <div>
-                <p className="text-gray-600 leading-relaxed font-light">
-                  Als <span className="font-semibold text-gray-900">Kommunalpolitiker im Rhein-Erft-Kreis</span> setze ich mich mit Leidenschaft für unsere Heimat und die Menschen vor Ort ein. Ich bin fest davon überzeugt, dass positive Veränderungen durch einen <span className="font-semibold text-gray-900">direkten Dialog</span> entstehen. Deine Nachricht hilft mir, für Gremien neue Perspektiven zu gewinnen.
-                </p>
-              </div>
             </div>
 
-            <div className="pt-8 border-t border-gray-100">
-              <div className="flex items-center group">
-                <div className="flex-shrink-0">
-                  <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-rek-magenta/5 text-rek-magenta group-hover:bg-rek-magenta group-hover:text-white transition-all duration-300">
-                    <Mail className="w-6 h-6" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+              {tenant.teamMembers.map((member) => (
+                <div
+                  key={member.name}
+                  className="rounded-2xl bg-white border border-border p-5 sm:p-6 shadow-[0_2px_10px_-4px_rgba(22,24,31,0.05)] flex flex-col justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-xl bg-brand-tint text-brand font-bold text-base flex items-center justify-center shrink-0">
+                      {member.initials}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-ink truncate">{member.name}</h3>
+                      <p className="text-xs font-semibold text-brand mt-0.5">{member.role}</p>
+                    </div>
                   </div>
+                  <p className="text-sm text-ink-muted pt-3 border-t border-border/80">
+                    Zuständig für: <strong className="font-semibold text-ink-soft">{member.focus}</strong>
+                  </p>
                 </div>
-                <div className="ml-5">
-                  <h4 className="text-sm font-bold text-gray-400 uppercase tracking-tighter">Schreib mir gerne</h4>
-                  <a href="mailto:alexander.rheindorf@fdp-rek.de" className="text-xl font-bold text-gray-900 hover:text-rek-magenta transition-colors">
-                    alexander.rheindorf@fdp-rek.de
+              ))}
+            </div>
+
+            <div className="rounded-2xl bg-surface/80 border border-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white border border-border text-brand flex items-center justify-center shrink-0">
+                  <Mail className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <p className="text-xs text-ink-muted">{tenant.recipientLocation}</p>
+                  <a href={`mailto:${tenant.email}`} className="text-sm font-bold text-ink hover:text-brand break-all">
+                    {tenant.email}
                   </a>
                 </div>
               </div>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-white border border-border text-xs font-semibold text-ink hover:bg-paper cursor-pointer"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? "Kopiert" : "E-Mail kopieren"}
+                </button>
+                <a
+                  href="#schreib-mir"
+                  className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors"
+                >
+                  Nachricht schreiben
+                  <ArrowUp className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
-          </motion.div>
+          </div>
+        ) : (
+          /* Persönliche Vorstellung (Alexander Rheindorf / Einzelmandat) */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Portrait Side (eigenständiges Unikat: alexander-rheindorf-portrait.jpg, nicht das Hero-Foto!) */}
+            <div className="lg:col-span-5">
+              <div className="max-w-[300px] sm:max-w-[360px] lg:max-w-none mx-auto">
+                <div className="rounded-3xl overflow-hidden bg-white border border-border shadow-[0_18px_42px_-16px_rgba(22,24,31,0.14)]">
+                  {isRheindorf ? (
+                    <img
+                      src={`${import.meta.env.BASE_URL}alexander-rheindorf-portrait.jpg`}
+                      alt="Alexander Rheindorf – Kommunalpolitiker im Rhein-Erft-Kreis"
+                      className="w-full aspect-[4/4.3] object-cover object-top"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="w-full aspect-[4/3.6] bg-surface flex flex-col items-center justify-center p-8 text-center">
+                      <div className="w-18 h-18 rounded-2xl bg-brand text-white text-2xl font-bold flex items-center justify-center shadow-sm mb-3">
+                        {tenant.codePrefix}
+                      </div>
+                      <p className="text-lg font-bold text-ink">{tenant.recipientTitle}</p>
+                      <p className="text-xs text-ink-muted mt-1">Persönliches Porträt im White-Label</p>
+                    </div>
+                  )}
 
-        </div>
+                  <div className="px-5 py-4 bg-white border-t border-border flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[15px] font-bold text-ink">{tenant.recipientTitle}</p>
+                      <p className="text-xs text-ink-muted mt-0.5">{tenant.recipientLocation} · {tenant.regionLabel}</p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-tint text-brand text-xs font-semibold shrink-0">
+                      <MapPin className="w-3.5 h-3.5" />
+                      Vor Ort
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Personal Story Side */}
+            <div className="lg:col-span-7 space-y-5">
+              <div>
+                <span className="inline-block px-3 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-brand mb-3">
+                  Wer liest deinen Brief?
+                </span>
+                <h2 className="text-2xl sm:text-3xl lg:text-[2.1rem] font-bold text-ink leading-tight">
+                  Warum ich das hier persönlich mache
+                </h2>
+              </div>
+
+              <div className="space-y-4 text-[15px] sm:text-base text-ink-soft leading-[1.7]">
+                <p>
+                  Politik fühlt sich im Alltag oft viel zu weit weg an – dicke Sitzungsvorlagen, komplizierte
+                  Zuständigkeiten zwischen Stadt und Kreis und lange Wege, bis überhaupt jemand zuhört. Dabei
+                  entscheiden sich die wirklich wichtigen Fragen nicht auf dem Papier, sondern direkt vor unserer
+                  Haustür.
+                </p>
+                <p>
+                  {isRheindorf
+                    ? "Ich bin im Rhein-Erft-Kreis zu Hause, lebe in Bergheim und engagiere mich als Kommunalpolitiker und Co-Vorsitzender der FDP im Kreis. Mir ist wichtig, nicht über die Köpfe der Menschen hinweg zu sprechen, sondern erst einmal zuzuhören. Jede Nachricht hier hilft mir, die echten Alltagsthemen direkt mit in meine politische Arbeit zu nehmen."
+                    : `Als Ansprechpartner für ${tenant.regionLabel} ist mir wichtig, nahbar und direkt erreichbar zu sein. Jede Nachricht aus dem Alltag hilft dabei, die richtigen Prioritäten vor Ort zu setzen.`}
+                </p>
+              </div>
+
+              {/* 3 Concrete Personal Anchor Facts */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="rounded-xl bg-surface/80 border border-border p-3.5 flex items-start gap-2.5">
+                  <Home className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+                  <div>
+                    <span className="block text-[11px] text-ink-muted">Zuhause in</span>
+                    <span className="text-xs font-bold text-ink">{tenant.recipientLocation}</span>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-surface/80 border border-border p-3.5 flex items-start gap-2.5">
+                  <Landmark className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+                  <div>
+                    <span className="block text-[11px] text-ink-muted">Engagement</span>
+                    <span className="text-xs font-bold text-ink">
+                      {isRheindorf ? "FDP Rhein-Erft" : tenant.regionLabel}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-surface/80 border border-border p-3.5 flex items-start gap-2.5">
+                  <HeartHandshake className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+                  <div>
+                    <span className="block text-[11px] text-ink-muted">Versprechen</span>
+                    <span className="text-xs font-bold text-ink">Erst zuhören, dann handeln</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Personal Sign-Off + Direct Actions */}
+              <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-ink">
+                    {isRheindorf ? "Ich freue mich auf deine Nachricht – Alexander" : `Herzliche Grüße – ${tenant.recipientTitle}`}
+                  </p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <a
+                      href={`mailto:${tenant.email}`}
+                      className="text-xs sm:text-sm font-semibold text-brand hover:underline break-all"
+                    >
+                      {tenant.email}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-surface border border-border text-[11px] font-medium text-ink-soft hover:text-ink cursor-pointer"
+                    >
+                      {copied ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
+                      {copied ? "Kopiert" : "Kopieren"}
+                    </button>
+                  </div>
+                </div>
+
+                <a
+                  href="#schreib-mir"
+                  className="inline-flex items-center justify-center gap-1.5 px-4.5 min-h-[44px] rounded-xl bg-brand hover:bg-brand-dark text-white text-sm font-semibold transition-colors shrink-0"
+                >
+                  Direkt schreiben
+                  <ArrowUp className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

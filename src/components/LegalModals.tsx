@@ -1,169 +1,236 @@
 import { X } from "lucide-react";
 import { useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface LegalModalsProps {
-    activeModal: "impressum" | "datenschutz" | null;
-    onClose: () => void;
+  activeModal: "impressum" | "datenschutz" | null;
+  onClose: () => void;
 }
 
 export default function LegalModals({ activeModal, onClose }: LegalModalsProps) {
-    // Prevent body scrolling when modal is open
-    useEffect(() => {
-        if (activeModal) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "unset";
-        }
-        return () => {
-            document.body.style.overflow = "unset";
-        };
-    }, [activeModal]);
+  useEffect(() => {
+    if (!activeModal) {
+      document.body.style.overflow = "unset";
+      return;
+    }
 
-    if (!activeModal) return null;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-12">
-            {/* Backdrop */}
-            <div
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+    return () => {
+      document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeModal, onClose]);
+
+  return (
+    <AnimatePresence>
+      {activeModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="legal-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10"
+        >
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="absolute inset-0 bg-[#0d111a]/65 backdrop-blur-sm"
+            onClick={onClose}
+          />
+
+          {/* Modal Dialog */}
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="relative bg-white w-full max-w-3xl max-h-[88dvh] rounded-2xl shadow-2xl border border-stone-200 flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-paper">
+              <h2 id="legal-modal-title" className="text-lg font-semibold text-ink">
+                {activeModal === "impressum" ? "Impressum" : "Datenschutzerklärung"}
+              </h2>
+              <button
+                type="button"
                 onClick={onClose}
-            />
-
-            {/* Modal Content */}
-            <div className="relative bg-white w-full max-w-3xl max-h-full rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/50">
-                    <h2 className="text-xl font-bold text-gray-900">
-                        {activeModal === "impressum" ? "Impressum" : "Datenschutzerklärung"}
-                    </h2>
-                    <button
-                        onClick={onClose}
-                        className="p-2 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
-
-                {/* Scrollable Body */}
-                <div className="p-6 md:p-8 overflow-y-auto prose prose-gray max-w-none">
-                    {activeModal === "impressum" ? (
-                        <>
-                            <h3 className="text-lg font-bold text-rek-magenta mt-0 mb-3">Angaben gemäß § 5 TMG</h3>
-                            <p className="mb-6">
-                                Alexander Rheindorf<br />
-                                Pankratiusstraße 31<br />
-                                50129 Bergheim<br />
-                                Deutschland
-                            </p>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">Kontakt</h3>
-                            <p className="mb-6">
-                                E-Mail: alexander.rheindorf@fdp-rek.de
-                            </p>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV</h3>
-                            <p className="mb-6">
-                                Alexander Rheindorf<br />
-                                Pankratiusstraße 31<br />
-                                50129 Bergheim
-                            </p>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">Haftungsausschluss</h3>
-                            <h4 className="font-semibold text-gray-900 mb-2">Haftung für Inhalte</h4>
-                            <p className="mb-4">
-                                Die Inhalte unserer Seiten wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und
-                                Aktualität der Inhalte können wir jedoch keine Gewähr übernehmen. Als Diensteanbieter sind wir gemäß § 7
-                                Abs.1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich.
-                            </p>
-
-                            <h4 className="font-semibold text-gray-900 mb-2">Haftung für Links</h4>
-                            <p className="mb-6">
-                                Unser Angebot enthält Links zu externen Webseiten Dritter, auf deren Inhalte wir keinen Einfluss haben.
-                                Deshalb können wir für diese fremden Inhalte auch keine Gewähr übernehmen.
-                            </p>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">Urheberrecht</h3>
-                            <p className="mb-6">
-                                Die durch die Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen
-                                Urheberrecht. Die Vervielfältigung, Bearbeitung, Verbreitung und jede Art der Verwertung außerhalb der
-                                Grenzen des Urheberrechtes bedürfen der schriftlichen Zustimmung des jeweiligen Autors bzw. Erstellers.
-                            </p>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">Streitschlichtung</h3>
-                            <p className="mb-0">
-                                Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit: <a
-                                    href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer" className="text-rek-magenta hover:underline">https://ec.europa.eu/consumers/odr</a>. Wir
-                                sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle
-                                teilzunehmen.
-                            </p>
-                        </>
-                    ) : (
-                        <>
-                            <h3 className="text-lg font-bold text-rek-magenta mt-0 mb-3">1. Verantwortlicher</h3>
-                            <p className="mb-6">
-                                Alexander Rheindorf<br />
-                                Pankratiusstraße 31<br />
-                                50129 Bergheim<br />
-                                E-Mail: alexander.rheindorf@fdp-rek.de
-                            </p>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">2. Erhebung und Verarbeitung personenbezogener Daten</h3>
-                            <p className="mb-2">
-                                Wenn Sie das Kontaktformular auf dieser Seite nutzen, werden folgende Daten erhoben:
-                            </p>
-                            <ul className="list-disc pl-5 mb-6 space-y-1">
-                                <li>Name (Pflichtfeld)</li>
-                                <li>E-Mail-Adresse (Pflichtfeld)</li>
-                                <li>Deine Nachricht / Was beschäftigt dich?</li>
-                                <li>Optional: Hochgeladene Bilder</li>
-                            </ul>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">3. Zweck der Datenverarbeitung</h3>
-                            <p className="mb-2">
-                                Die Daten werden ausschließlich zur Bearbeitung Ihres Anliegens sowie zur möglichen Rückmeldung verwendet.
-                            </p>
-                            <ul className="list-disc pl-5 mb-6 space-y-1">
-                                <li><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. a DSGVO (Einwilligung)</li>
-                                <li><strong>Speicherdauer:</strong> Ihre Daten werden gelöscht, sobald sie für den Zweck ihrer Erhebung
-                                    nicht mehr erforderlich sind, spätestens jedoch nach 12 Monaten.</li>
-                            </ul>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">4. Dienstleister</h3>
-                            <h4 className="font-semibold text-gray-900 mb-2">Hosting</h4>
-                            <p className="mb-4">
-                                Diese Website wird bei GitHub Pages gehostet. Weitere Informationen finden Sie in der Datenschutzerklärung von GitHub.
-                            </p>
-
-                            <h4 className="font-semibold text-gray-900 mb-2">KI-Bildbearbeitung & Textgenerierung</h4>
-                            <p className="mb-6">
-                                Für die Verarbeitung von Texten und Bildern nutzen wir die Google Gemini API. Bitte beachten Sie, dass Daten zur Verarbeitung an Google-Server übermittelt werden können. Weitere Informationen: <a
-                                    href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-rek-magenta hover:underline">Google Datenschutz</a>.
-                            </p>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">5. Ihre Rechte</h3>
-                            <p className="mb-2">Sie haben jederzeit das Recht auf:</p>
-                            <ul className="list-disc pl-5 mb-6 space-y-1">
-                                <li>Auskunft über Ihre gespeicherten Daten</li>
-                                <li>Berichtigung unrichtiger Daten</li>
-                                <li>Löschung Ihrer Daten</li>
-                                <li>Einschränkung der Verarbeitung</li>
-                                <li>Widerruf Ihrer Einwilligung</li>
-                                <li>Datenübertragbarkeit</li>
-                                <li>Beschwerde bei einer Aufsichtsbehörde</li>
-                            </ul>
-
-                            <h3 className="text-lg font-bold text-rek-magenta mb-3">6. Kontakt</h3>
-                            <p className="mb-6">
-                                Bei Fragen zum Datenschutz wenden Sie sich an:<br />
-                                alexander.rheindorf@fdp-rek.de
-                            </p>
-
-                            <p className="text-sm text-gray-500 italic mt-8">Stand: März 2026</p>
-                        </>
-                    )}
-                </div>
+                aria-label="Schließen"
+                className="p-2 text-ink-muted hover:text-ink hover:bg-stone-200/70 rounded-lg transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
+
+            {/* Scrollable Body */}
+            <div className="p-6 md:p-8 overflow-y-auto text-sm sm:text-base text-ink-soft leading-relaxed space-y-6">
+              {activeModal === "impressum" ? (
+                <>
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">Angaben gemäß § 5 DDG</h3>
+                    <p>
+                      Alexander Rheindorf
+                      <br />
+                      Pankratiusstraße 31
+                      <br />
+                      50129 Bergheim
+                      <br />
+                      Deutschland
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">Kontakt</h3>
+                    <p>
+                      E-Mail:{" "}
+                      <a href="mailto:alexander.rheindorf@fdp-rek.de" className="text-rek-magenta hover:underline">
+                        alexander.rheindorf@fdp-rek.de
+                      </a>
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">
+                      Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV
+                    </h3>
+                    <p>
+                      Alexander Rheindorf
+                      <br />
+                      Pankratiusstraße 31
+                      <br />
+                      50129 Bergheim
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">Haftung für Inhalte &amp; Links</h3>
+                    <p className="mb-3">
+                      Die Inhalte dieser Seiten wurden mit größter Sorgfalt erstellt. Für die Richtigkeit,
+                      Vollständigkeit und Aktualität der Inhalte kann jedoch keine Gewähr übernommen werden. Als
+                      Diensteanbieter sind wir gemäß § 7 Abs. 1 DDG für eigene Inhalte auf diesen Seiten nach den
+                      allgemeinen Gesetzen verantwortlich.
+                    </p>
+                    <p>
+                      Unser Angebot enthält gegebenenfalls Links zu externen Webseiten Dritter, auf deren Inhalte wir
+                      keinen Einfluss haben. Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter oder
+                      Betreiber der Seiten verantwortlich.
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">Urheberrecht</h3>
+                    <p>
+                      Die durch den Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem
+                      deutschen Urheberrecht. Die Vervielfältigung, Bearbeitung, Verbreitung und jede Art der Verwertung
+                      außerhalb der Grenzen des Urheberrechtes bedürfen der schriftlichen Zustimmung des jeweiligen
+                      Autors bzw. Erstellers.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">1. Verantwortlicher</h3>
+                    <p>
+                      Alexander Rheindorf
+                      <br />
+                      Pankratiusstraße 31
+                      <br />
+                      50129 Bergheim
+                      <br />
+                      E-Mail:{" "}
+                      <a href="mailto:alexander.rheindorf@fdp-rek.de" className="text-rek-magenta hover:underline">
+                        alexander.rheindorf@fdp-rek.de
+                      </a>
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">
+                      2. Erhebung und Verarbeitung personenbezogener Daten beim Bürgerbrief
+                    </h3>
+                    <p className="mb-2">
+                      Wenn du das Bürgerbrief-Formular auf dieser Website nutzt, werden die von dir eingegebenen Angaben
+                      übermittelt:
+                    </p>
+                    <ul className="list-disc pl-5 space-y-1">
+                      <li>Name und E-Mail-Adresse (sofern du nicht den anonymen Modus wählst)</li>
+                      <li>Optional gewählte Kommune und Themenkategorie</li>
+                      <li>Dein Nachrichtentext sowie optional ein hochgeladenes Foto</li>
+                    </ul>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">
+                      3. Zweck, Rechtsgrundlage und Speicherdauer
+                    </h3>
+                    <p className="mb-2">
+                      Die Daten werden ausschließlich zur persönlichen Kenntnisnahme, Bearbeitung deines Anliegens und –
+                      sofern gewünscht – zur direkten Rückmeldung verwendet. Eine Weitergabe zu Werbezwecken erfolgt
+                      nicht.
+                    </p>
+                    <ul className="list-disc pl-5 space-y-1">
+                      <li>
+                        <strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung beim Absenden
+                        des Formulars).
+                      </li>
+                      <li>
+                        <strong>Speicherdauer:</strong> Deine Daten werden gelöscht, sobald dein Anliegen abschließend
+                        bearbeitet ist, spätestens jedoch nach 12 Monaten, sofern keine gesetzlichen Aufbewahrungspflichten
+                        entgegenstehen.
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">
+                      4. Eingesetzte technische Dienstleister &amp; lokale Schriftarten
+                    </h3>
+                    <p className="mb-3">
+                      <strong>Hosting (GitHub Pages):</strong> Diese Website wird statisch über GitHub Pages (GitHub
+                      Inc.) ausgeliefert. Beim Aufruf der Seite werden technisch notwendige Verbindungsdaten
+                      (IP-Adresse, Zeitpunkt, Browsertyp) in Server-Logs verarbeitet (Art. 6 Abs. 1 lit. f DSGVO).
+                    </p>
+                    <p className="mb-3">
+                      <strong>Formularübermittlung (Web3Forms):</strong> Für die verschlüsselte Zustellung deiner
+                      Formularnachricht an das E-Mail-Postfach des Verantwortlichen wird der Dienst Web3Forms
+                      eingesetzt.
+                    </p>
+                    <p>
+                      <strong>Lokale Webfonts (kein Google Fonts CDN):</strong> Alle Schriftarten dieser Website sind
+                      lokal auf dem eigenen Webserver eingebunden. Es findet beim Seitenaufruf keine Verbindung zu
+                      Schriftservern von Google statt.
+                    </p>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-rek-magenta mb-2">5. Deine Betroffenenrechte</h3>
+                    <p className="mb-2">Du hast im Rahmen der DSGVO jederzeit das Recht auf:</p>
+                    <ul className="list-disc pl-5 space-y-1">
+                      <li>Auskunft über deine gespeicherten Daten (Art. 15 DSGVO)</li>
+                      <li>Berichtigung unrichtiger Daten (Art. 16 DSGVO)</li>
+                      <li>Löschung deiner Daten (Art. 17 DSGVO)</li>
+                      <li>Einschränkung der Verarbeitung (Art. 18 DSGVO)</li>
+                      <li>Widerruf deiner Einwilligung mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO)</li>
+                      <li>Datenübertragbarkeit (Art. 20 DSGVO) sowie Beschwerde bei einer Aufsichtsbehörde (Art. 77 DSGVO)</li>
+                    </ul>
+                  </div>
+
+                  <p className="text-xs text-ink-muted font-mono pt-4 border-t border-stone-200">
+                    Stand: Dezember 2026
+                  </p>
+                </>
+              )}
+            </div>
+          </motion.div>
         </div>
-    );
+      )}
+    </AnimatePresence>
+  );
 }

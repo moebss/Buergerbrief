@@ -3,97 +3,183 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Hero from "./components/Hero";
 import Contact from "./components/Contact";
-import Form from "./components/Form";
 import LegalModals from "./components/LegalModals";
 import Navbar from "./components/Navbar";
 import FAQ from "./components/FAQ";
-import HowItWorks from "./components/HowItWorks";
-import { Send } from "lucide-react";
-
+import ImpactBoard from "./components/ImpactBoard";
+import FraktionsShowcase from "./components/FraktionsShowcase";
+import {
+  TENANT_PRESETS,
+  TOPIC_CATEGORIES,
+  type RekKommune,
+  type TenantPreset,
+} from "./constants/rek";
 
 export default function App() {
   const [activeModal, setActiveModal] = useState<"impressum" | "datenschutz" | null>(null);
+  const [isFraktionsModalOpen, setIsFraktionsModalOpen] = useState(false);
+  const [activeTenant, setActiveTenant] = useState<TenantPreset>(TENANT_PRESETS[0]);
+  const [selectedKommune, setSelectedKommune] = useState<RekKommune | "">("");
+  const [selectedTopic, setSelectedTopic] = useState<string>("");
+  const [openDemoOnLoad, setOpenDemoOnLoad] = useState(false);
+
+  // Read URL campaign deep-links (?kommune=Kerpen, ?thema=verkehr, ?demo=1, ?fraktion=cdu-fraktion)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    const fraktionParam = params.get("fraktion");
+    let initialTenant = TENANT_PRESETS[0];
+    if (fraktionParam) {
+      const matchedTenant = TENANT_PRESETS.find((p) => p.id === fraktionParam.toLowerCase());
+      if (matchedTenant) {
+        initialTenant = matchedTenant;
+        setActiveTenant(matchedTenant);
+      }
+    }
+
+    const kommuneParam = params.get("kommune");
+    if (kommuneParam) {
+      const matched = initialTenant.locations.find((k) => k.toLowerCase() === kommuneParam.trim().toLowerCase());
+      setSelectedKommune(matched || kommuneParam.trim());
+    }
+
+    const themaParam = params.get("thema");
+    if (themaParam) {
+      const matchedTopic = TOPIC_CATEGORIES.find(
+        (t) => t.id === themaParam.toLowerCase() || t.shortLabel.toLowerCase() === themaParam.toLowerCase()
+      );
+      if (matchedTopic) {
+        setSelectedTopic(matchedTopic.label);
+      }
+    }
+
+    if (params.get("demo") === "1") {
+      setOpenDemoOnLoad(true);
+    }
+  }, []);
+
+  // Dynamically apply single disciplined brand color to :root
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--color-brand", activeTenant.colors.primary);
+    root.style.setProperty("--color-brand-dark", activeTenant.colors.primaryDark);
+  }, [activeTenant]);
+
+  const handleSelectTenant = (nextTenant: TenantPreset) => {
+    setActiveTenant(nextTenant);
+    if (selectedKommune && !nextTenant.locations.includes(selectedKommune)) {
+      setSelectedKommune("");
+    }
+  };
+
+  const handleSelectKommuneAndScroll = (kommune: RekKommune) => {
+    setSelectedKommune(kommune);
+    const el = document.getElementById("schreib-mir");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   return (
-    <main className="min-h-screen bg-white font-sans selection:bg-rek-gelb selection:text-gray-900">
-      <Navbar />
-      <Hero />
-      <HowItWorks />
-      <Form />
+    <div className="min-h-screen bg-paper text-ink font-sans selection:bg-brand/15 selection:text-ink">
+      <a
+        href="#schreib-mir"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3.5 focus:py-2 focus:rounded-lg focus:bg-brand focus:text-white focus:text-sm focus:font-semibold"
+      >
+        Zum Briefbogen springen
+      </a>
 
+      <Navbar tenant={activeTenant} onOpenWhiteLabelModal={() => setIsFraktionsModalOpen(true)} />
 
-      <Contact />
-      <FAQ />
+      <main>
+        <Hero
+          tenant={activeTenant}
+          selectedKommune={selectedKommune}
+          onSelectKommune={setSelectedKommune}
+          selectedTopic={selectedTopic}
+          onSelectTopic={setSelectedTopic}
+          onOpenDatenschutz={() => setActiveModal("datenschutz")}
+        />
+        <ImpactBoard tenant={activeTenant} onSelectKommuneAndScroll={handleSelectKommuneAndScroll} />
+        <Contact tenant={activeTenant} />
+        <FAQ tenant={activeTenant} />
+      </main>
 
-      {/* Footer */}
-      <footer className="bg-gray-900 pt-24 pb-12 text-gray-400 overflow-hidden relative">
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gray-800 to-transparent" />
-
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-16 mb-20 text-center md:text-left">
-            <div className="space-y-6">
-              <div className="flex items-center justify-center md:justify-start gap-2">
-                <div className="w-6 h-6 rounded-md bg-rek-magenta" />
-                <span className="text-xl font-black tracking-tighter text-white">
-                  Bürgerbrief <span className="text-rek-magenta">REK</span>
-                </span>
-              </div>
-              <p className="text-sm font-light leading-relaxed max-w-xs mx-auto md:mx-0">
-                Ein Projekt zur Bürgerbeteiligung
-              </p>
+      {/* Clean, Restrained Footer */}
+      <footer className="bg-[#14161b] pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pb-14 text-stone-400 border-t border-border">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-sm text-white font-medium">
+              <span className="w-2 h-2 rounded-full bg-brand" />
+              <span>{activeTenant.brandName}</span>
+              <span className="text-stone-600">·</span>
+              <span className="text-stone-300 font-normal">{activeTenant.regionLabel}</span>
             </div>
-
-            <div className="space-y-6">
-              <h4 className="text-white font-bold tracking-widest uppercase text-xs">Navigation</h4>
-              <ul className="space-y-4 text-sm font-medium">
-                <li><a href="#" className="hover:text-rek-magenta transition-colors">Startseite</a></li>
-                <li><a href="#schreib-mir" className="hover:text-rek-magenta transition-colors">Schreib mir direkt</a></li>
-                <li><a href="#faq" className="hover:text-rek-magenta transition-colors">FAQ</a></li>
-              </ul>
-
-            </div>
-
-            <div className="space-y-6">
-              <h4 className="text-white font-bold tracking-widest uppercase text-xs">Rechtliches</h4>
-              <ul className="space-y-4 text-sm font-medium">
-                <li>
-                  <button onClick={() => setActiveModal("impressum")} className="hover:text-rek-magenta transition-colors">
-                    Impressum
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => setActiveModal("datenschutz")} className="hover:text-rek-magenta transition-colors">
-                    Datenschutz
-                  </button>
-                </li>
-              </ul>
-            </div>
+            <p className="text-xs text-stone-500">
+              &copy; {new Date().getFullYear()} {activeTenant.recipientTitle}
+            </p>
           </div>
 
-          <div className="pt-12 border-t border-gray-800 flex flex-col md:flex-row items-center justify-between gap-6">
-            <p className="text-xs font-light">
-              &copy; {new Date().getFullYear()} Bürgerbrief Rhein-Erft-Kreis. Alle Rechte vorbehalten.
-            </p>
-            <div className="flex items-center gap-4">
-              <a href="https://rheindorf.digital" target="_blank" rel="noopener noreferrer" className="badge-rheindorf">
-                <span className="badge-rheindorf__inner">
-                  <span className="badge-rheindorf__text">
-                    <span className="badge-rheindorf__eyebrow">Made by</span>
-                    <span className="badge-rheindorf__name">rheindorf<span>.digital</span></span>
+          <div className="flex flex-wrap items-center gap-5 text-xs">
+            <button
+              type="button"
+              onClick={() => setIsFraktionsModalOpen(true)}
+              className="text-stone-300 hover:text-white transition-colors cursor-pointer"
+            >
+              Für Fraktionen &amp; Verbände
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModal("impressum")}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Impressum
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveModal("datenschutz")}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Datenschutz
+            </button>
+
+            <a
+              href="https://rheindorf.digital"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="badge-rheindorf"
+            >
+              <span className="badge-rheindorf__inner">
+                <span className="badge-rheindorf__text">
+                  <span className="badge-rheindorf__eyebrow">Made by</span>
+                  <span className="badge-rheindorf__name">
+                    rheindorf<span>.digital</span>
                   </span>
                 </span>
-                <span className="badge-rheindorf__tip" />
-              </a>
-            </div>
+              </span>
+              <span className="badge-rheindorf__tip" />
+            </a>
           </div>
         </div>
       </footer>
 
+      <FraktionsShowcase
+        activeTenant={activeTenant}
+        onSelectTenant={handleSelectTenant}
+        isModalOpen={isFraktionsModalOpen}
+        onOpenModal={() => setIsFraktionsModalOpen(true)}
+        onCloseModal={() => setIsFraktionsModalOpen(false)}
+        onTestKommuneLink={(city) => {
+          setSelectedKommune(city);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        defaultOpenPopover={openDemoOnLoad}
+      />
+
       <LegalModals activeModal={activeModal} onClose={() => setActiveModal(null)} />
-    </main>
+    </div>
   );
 }
-

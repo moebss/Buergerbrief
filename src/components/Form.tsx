@@ -1,99 +1,305 @@
 import { useState, useRef } from "react";
-import { motion } from "motion/react";
-import { Send, Image as ImageIcon, Loader2, Wand2, X } from "lucide-react";
-import { editImageWithPrompt } from "../services/gemini";
+import {
+  Compass,
+  Train,
+  GraduationCap,
+  FileText,
+  Building2,
+  Lightbulb,
+  Send,
+  Camera,
+  Loader2,
+  X,
+  ShieldCheck,
+  Check,
+  AlertCircle,
+  MapPin,
+  LocateFixed,
+  Copy,
+  ChevronDown,
+  Mail,
+} from "lucide-react";
+import {
+  TOPIC_CATEGORIES,
+  type RekKommune,
+  type TenantPreset,
+} from "../constants/rek";
 
-export default function Form() {
+interface FormProps {
+  tenant: TenantPreset;
+  selectedKommune: RekKommune | "";
+  onSelectKommune: (kommune: RekKommune | "") => void;
+  selectedTopic: string;
+  onSelectTopic: (topic: string) => void;
+  onOpenDatenschutz: () => void;
+}
+
+async function compressImageFile(file: File): Promise<{ dataUrl: string; sizeKb: number }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Datei konnte nicht gelesen werden."));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("Bildformat konnte nicht verarbeitet werden."));
+      img.onload = () => {
+        const maxDim = 1400;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          const raw = reader.result as string;
+          resolve({ dataUrl: raw, sizeKb: Math.round(file.size / 1024) });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+        const approxBytes = Math.round((compressed.length * 3) / 4);
+        resolve({ dataUrl: compressed, sizeKb: Math.max(1, Math.round(approxBytes / 1024)) });
+      };
+      img.src = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const TOPIC_ICONS = {
+  verkehr: Compass,
+  oepnv: Train,
+  bildung: GraduationCap,
+  verwaltung: FileText,
+  ortsbild: Building2,
+  idee: Lightbulb,
+} as const;
+
+function createVorgangsId(prefix: string): string {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}-${new Date().getFullYear()}-${num}`;
+}
+
+export default function Form({
+  tenant,
+  selectedKommune,
+  onSelectKommune,
+  selectedTopic,
+  onSelectTopic,
+  onOpenDatenschutz,
+}: FormProps) {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    streetOrSpot: "",
     infos: "",
   });
+  const [showSpotField, setShowSpotField] = useState(false);
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
 
-  // Image Editing State
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
+
   const [imageBase64, setImageBase64] = useState<string | null>(null);
-  const [imagePrompt, setImagePrompt] = useState("");
-  const [isEditingImage, setIsEditingImage] = useState(false);
+  const [imageMeta, setImageMeta] = useState<{ name: string; sizeKb: number } | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
+  const [receipt, setReceipt] = useState<{
+    id: string;
+    date: string;
+    kommune: string;
+    topic: string;
+    committee: string;
+    anonymous: boolean;
+  } | null>(null);
+  const [receiptCopied, setReceiptCopied] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isFraktion = tenant.mode === "fraktion";
 
+  const todayFormatted = new Intl.DateTimeFormat("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
 
+  const activeTopicObj = TOPIC_CATEGORIES.find((t) => t.label === selectedTopic);
+  const dynamicPlaceholder =
+    activeTopicObj?.placeholder ||
+    "Schreib einfach frei heraus, worum es geht – z. B. welche Stelle vor Ort problematisch ist oder welche Idee du mitgeben möchtest …";
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFieldError(null);
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleDetectLocation = () => {
+    if (!("geolocation" in navigator)) {
+      setFieldError("Standortfreigabe wird vom Browser nicht unterstützt – bitte Straße kurz eintippen.");
+      return;
+    }
+    setIsLocating(true);
+    setFieldError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        setGpsCoords({ lat, lng });
+        if (!formData.streetOrSpot.trim()) {
+          setFormData((prev) => ({
+            ...prev,
+            streetOrSpot: `Standort (${lat}, ${lng})`,
+          }));
+        }
+        setIsLocating(false);
+      },
+      () => {
+        setIsLocating(false);
+        setFieldError("Standort konnte nicht ermittelt werden – bitte Straße kurz manuell angeben.");
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const processSelectedFile = async (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      setFieldError("Bitte wähle eine Bilddatei (JPG, PNG oder WebP) aus.");
+      return;
+    }
+    try {
+      setFieldError(null);
+      const { dataUrl, sizeKb } = await compressImageFile(file);
+      setImageBase64(dataUrl);
+      setImageMeta({ name: file.name, sizeKb });
+    } catch {
+      setFieldError("Das Foto konnte nicht verarbeitet werden.");
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImageBase64(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      void processSelectedFile(file);
     }
   };
 
   const handleRemoveImage = () => {
-    setImageFile(null);
     setImageBase64(null);
-    setImagePrompt("");
+    setImageMeta(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
   };
 
-  const handleEditImage = async () => {
-    if (!imageBase64 || !imagePrompt) return;
-    setIsEditingImage(true);
-
-    // Extract base64 data and mime type
-    const match = imageBase64.match(/^data:(image\/[a-zA-Z]*);base64,(.*)$/);
-    if (!match) {
-      setIsEditingImage(false);
-      return;
+  const handleCopyReceipt = async () => {
+    if (!receipt) return;
+    const text = [
+      `${tenant.brandName} – ${tenant.regionLabel}`,
+      `Vorgangs-ID: ${receipt.id}`,
+      `Datum: ${receipt.date}`,
+      `Ort: ${receipt.kommune}`,
+      `Thema: ${receipt.topic}`,
+      `Zuständigkeit: ${receipt.committee}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setReceiptCopied(true);
+      window.setTimeout(() => setReceiptCopied(false), 2000);
+    } catch {
+      // ignore
     }
-
-    const mimeType = match[1];
-    const base64Data = match[2];
-
-    const result = await editImageWithPrompt(base64Data, mimeType, imagePrompt);
-    if (result) {
-      setImageBase64(result);
-      setImagePrompt(""); // Clear prompt after success
-    } else {
-      alert("Fehler bei der Bildbearbeitung.");
-    }
-    setIsEditingImage(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFieldError(null);
+
+    if (formData.infos.trim().length < 10) {
+      setFieldError("Bitte beschreibe dein Anliegen in mindestens einem kurzen Satz.");
+      return;
+    }
+
+    if (!isAnonymous) {
+      if (!formData.name.trim()) {
+        setFieldError("Bitte gib deinen Namen an oder aktiviere rechts „Anonym senden“.");
+        return;
+      }
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim());
+      if (!emailValid) {
+        setFieldError("Bitte gib eine gültige E-Mail-Adresse für die Rückmeldung ein.");
+        return;
+      }
+    }
+
+    if (!privacyAccepted) {
+      setFieldError("Bitte bestätige kurz den Datenschutzhinweis unter den Eingabefeldern.");
+      return;
+    }
+
+    const vorgangsId = createVorgangsId(tenant.codePrefix);
+    const kommuneTag = selectedKommune || `${tenant.regionLabel} (allgemein)`;
+    const topicTag = selectedTopic || "Allgemeines Anliegen";
+    const committeeTag = activeTopicObj?.committee || "Direktvorlage";
+
+    if (tenant.isDemo) {
+      setIsSubmitting(true);
+      window.setTimeout(() => {
+        setReceipt({
+          id: vorgangsId,
+          date: todayFormatted,
+          kommune: kommuneTag,
+          topic: topicTag,
+          committee: committeeTag,
+          anonymous: isAnonymous,
+        });
+        setSubmitStatus("success");
+        setIsSubmitting(false);
+      }, 500);
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitStatus("idle");
 
+    const senderName = isAnonymous ? "Anonymer Hinweis" : formData.name.trim();
+    const senderEmail = isAnonymous ? "anonym@buergerbrief-rheinerft.de" : formData.email.trim();
+    const mapLink = gpsCoords
+      ? `https://www.openstreetmap.org/?mlat=${gpsCoords.lat}&mlon=${gpsCoords.lng}#map=18/${gpsCoords.lat}/${gpsCoords.lng}`
+      : "Kein GPS-Pin";
+
     try {
-      // Prepare form data for Web3Forms
-      // Web3Forms access key needs to be swapped with the user's real key
       const submissionData = {
-        access_key: "7c04e848-ebdb-45ca-bea1-09174c75cd8d", // Real Web3Forms Access Key
-        name: formData.name,
-        email: formData.email,
-        subject: `Neuer Bürgerbrief von ${formData.name}`,
-        infos: formData.infos,
-        // Web3Forms allows custom data fields
+        access_key: "7c04e848-ebdb-45ca-bea1-09174c75cd8d",
+        vorgangs_id: vorgangsId,
+        name: senderName,
+        email: senderEmail,
+        subject: `[${vorgangsId} · ${selectedKommune || tenant.codePrefix}] ${topicTag} – ${senderName}`,
+        kommune: kommuneTag,
+        ort_strasse: formData.streetOrSpot.trim() || "Nicht angegeben",
+        karte_link: mapLink,
+        thema: topicTag,
+        fachausschuss: committeeTag,
+        rueckmeldung_gewuenscht: isAnonymous ? "Nein (Anonym)" : "Ja",
+        infos: formData.infos.trim(),
         attachment_base64: imageBase64 || "Kein Anhang",
-        botcheck: "", // Honeypot field (must be empty)
+        botcheck: "",
       };
 
       const response = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Accept": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify(submissionData),
       });
@@ -101,190 +307,429 @@ export default function Form() {
       const result = await response.json();
 
       if (result.success) {
+        setReceipt({
+          id: vorgangsId,
+          date: todayFormatted,
+          kommune: kommuneTag,
+          topic: topicTag,
+          committee: committeeTag,
+          anonymous: isAnonymous,
+        });
         setSubmitStatus("success");
-        setFormData({ name: "", email: "", infos: "" });
+        setFormData({ name: "", email: "", streetOrSpot: "", infos: "" });
+        setGpsCoords(null);
+        setShowSpotField(false);
+        setPrivacyAccepted(false);
         handleRemoveImage();
       } else {
         setSubmitStatus("error");
       }
-    } catch (error) {
-
-      console.error("Submission error:", error);
+    } catch {
       setSubmitStatus("error");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-
   return (
-    <section id="schreib-mir" className="py-20 md:py-32 bg-gray-50 relative overflow-hidden">
+    <div id="schreib-mir" className="card-elevated rounded-3xl overflow-hidden scroll-mt-20">
+      {/* Warm Brand Accent Bar */}
+      <div className="h-1.5 w-full bg-brand" />
 
-
-      <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
-      <div className="max-w-4xl mx-auto px-6 lg:px-8 relative z-10">
-
-        <div className="text-center mb-20">
-          <h3 className="text-4xl md:text-5xl font-black text-gray-900 mb-6 tracking-tight">
-            Schreib mir – ich höre zu.
-          </h3>
+      {/* Friendly Letterhead Header */}
+      <div className="px-4 sm:px-8 py-3.5 sm:py-4.5 border-b border-border flex items-center justify-between gap-3 bg-[#faf8f4]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-brand-tint text-brand flex items-center justify-center shrink-0">
+            <Mail className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-ink truncate">Dein Bürgerbrief</p>
+            <p className="text-xs text-ink-muted truncate">Direkt an {tenant.recipientTitle}</p>
+          </div>
         </div>
 
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-semibold text-emerald-800 shrink-0">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          Vertraulich
+        </span>
+      </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="bg-white rounded-3xl shadow-xl p-6 md:p-12 border border-gray-100 mx-1 md:mx-0"
-        >
-          {submitStatus === "success" ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center py-12"
-            >
-              <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Send className="w-10 h-10" />
+      <div className="p-4 sm:p-8">
+        {submitStatus === "success" && receipt ? (
+          <div className="py-6">
+            <div className="w-14 h-14 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl flex items-center justify-center mb-4">
+              <Check className="w-7 h-7 stroke-[2.4]" />
+            </div>
+            <h3 className="text-2xl font-bold text-ink mb-2">
+              {tenant.isDemo ? "Vorschau-Nachricht erfasst!" : "Herzlichen Dank für deine Nachricht!"}
+            </h3>
+            <p className="text-[15px] text-ink-muted leading-relaxed">
+              {receipt.anonymous
+                ? "Dein Hinweis ist vertraulich eingegangen und wird direkt in die Arbeit vor Ort aufgenommen."
+                : isFraktion
+                  ? "Dein Anliegen wurde dem passenden Arbeitskreis zugeordnet – wir melden uns persönlich bei dir."
+                  : "Deine Nachricht ist direkt in meinem Postfach gelandet. Ich lese sie persönlich und melde mich in Kürze bei dir."}
+            </p>
+
+            <div className="mt-6 rounded-2xl bg-surface/80 border border-border p-4.5 space-y-2 text-sm">
+              <div className="flex items-center justify-between pb-2 border-b border-border">
+                <span className="text-ink-muted">Deine Vorgangsnummer</span>
+                <span className="font-mono font-semibold text-brand">{receipt.id}</span>
               </div>
-              <h4 className="text-3xl font-black text-gray-900 mb-4">Brief gesendet!</h4>
-              <p className="text-lg text-gray-600 mb-8 max-w-md mx-auto">
-                Danke für dein Vertrauen. Ich lese deinen Brief persönlich und melde mich so schnell wie möglich bei dir.
-              </p>
-              <button
-                onClick={() => setSubmitStatus("idle")}
-                className="px-8 py-4 bg-rek-magenta text-white font-bold rounded-2xl shadow-xl shadow-rek-magenta/20"
-              >
-                Weiteren Brief schreiben
-              </button>
-            </motion.div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-6 md:space-y-8">
-              {/* Honeypot Spam Protection */}
-              <input type="checkbox" name="botcheck" className="hidden" style={{ display: "none" }} />
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-ink-muted">Ort / Bereich</span>
+                <span className="font-medium text-ink text-right">{receipt.kommune}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-ink-muted">Zuständigkeit</span>
+                <span className="font-medium text-ink text-right">{receipt.committee}</span>
+              </div>
+            </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                  <label htmlFor="name" className="block text-sm font-bold text-gray-700 ml-1">Dein Name</label>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleCopyReceipt}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-border-strong bg-white hover:bg-surface text-xs font-semibold text-ink transition-colors cursor-pointer"
+              >
+                {receiptCopied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
+                {receiptCopied ? "Kopiert" : "Beleg kopieren"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubmitStatus("idle")}
+                className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Weiteres Anliegen schreiben
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <input type="checkbox" name="botcheck" className="hidden" style={{ display: "none" }} tabIndex={-1} />
+
+            {/* 1. Topic chips (swipe on phone) */}
+            <div className="space-y-2">
+              <p className="text-sm font-bold text-ink">Worum geht es?</p>
+              <div className="flex gap-2 overflow-x-auto sm:flex-wrap no-scrollbar snap-x -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+                {TOPIC_CATEGORIES.map((topic) => {
+                  const Icon = TOPIC_ICONS[topic.id];
+                  const active = selectedTopic === topic.label;
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelectTopic(active ? "" : topic.label)}
+                      className={`snap-start shrink-0 inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full border text-sm font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? "bg-brand text-white border-brand"
+                          : "bg-white text-ink-soft border-border-strong hover:border-brand hover:text-brand"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {topic.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+              {activeTopicObj && (
+                <p className="text-xs text-ink-soft bg-brand-tint rounded-lg px-3 py-1.5">
+                  Zuständigkeit: <strong className="font-semibold text-ink">{activeTopicObj.committee}</strong>
+                </p>
+              )}
+            </div>
+
+            {/* 2. Message */}
+            <div className="space-y-1.5">
+              <label htmlFor="infos" className="block text-sm font-bold text-ink">
+                Was liegt dir auf dem Herzen?
+              </label>
+              <textarea
+                id="infos"
+                name="infos"
+                rows={4}
+                value={formData.infos}
+                onChange={handleInputChange}
+                className="w-full px-4 py-3 rounded-xl border border-border-strong focus:border-brand bg-[#fcfbf9] focus:bg-white outline-none transition-colors resize-none text-[15px] text-ink leading-relaxed placeholder:text-ink-muted/75"
+                placeholder={dynamicPlaceholder}
+                required
+              />
+            </div>
+
+            {/* Location select */}
+            <div className="space-y-1.5">
+              <label htmlFor="kommune-select" className="block text-xs font-semibold text-ink-soft">
+                {tenant.locationsLabel} <span className="font-normal text-ink-muted">(freiwillig)</span>
+              </label>
+              <div className="relative">
+                <select
+                  id="kommune-select"
+                  value={selectedKommune}
+                  onChange={(e) => onSelectKommune(e.target.value)}
+                  style={{ WebkitAppearance: "none", MozAppearance: "none", appearance: "none" }}
+                  className="w-full appearance-none pl-3.5 pr-9 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none transition-colors cursor-pointer"
+                >
+                  <option value="">Alle Orte / Allgemein</option>
+                  {tenant.locations.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-ink-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            {/* 3. Friendly Optional Add-ons (Photo & Street/GPS) */}
+            <div className="space-y-3">
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={fileInputRef}
+                onChange={handleImageUpload}
+              />
+
+              {(!imageBase64 || !showSpotField) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {!imageBase64 && (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 px-3.5 py-3 min-h-[44px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4 text-brand" />
+                      Foto vom Handy anhängen
+                    </button>
+                  )}
+
+                  {!showSpotField && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSpotField(true)}
+                      className="inline-flex items-center gap-2 px-3.5 py-3 min-h-[44px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+                    >
+                      <MapPin className="w-4 h-4 text-brand" />
+                      Straße oder Standort angeben
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {showSpotField && (
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    name="streetOrSpot"
+                    value={formData.streetOrSpot}
+                    onChange={handleInputChange}
+                    placeholder="Straße, Kreuzung oder Haltestelle …"
+                    className="flex-1 px-3.5 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none"
+                  />
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleDetectLocation}
+                      disabled={isLocating}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                        gpsCoords
+                          ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                          : "bg-surface hover:bg-border/60 border-border-strong text-ink"
+                      }`}
+                    >
+                      {isLocating ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-brand" />
+                      ) : (
+                        <LocateFixed className="w-3.5 h-3.5 text-brand" />
+                      )}
+                      {gpsCoords ? "Standort aktiv" : "Mein Standort"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Ortsfeld schließen"
+                      onClick={() => {
+                        setShowSpotField(false);
+                        setGpsCoords(null);
+                        setFormData((prev) => ({ ...prev, streetOrSpot: "" }));
+                      }}
+                      className="p-2.5 rounded-xl border border-border text-ink-muted hover:text-ink cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {imageBase64 && (
+                <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-surface/60">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={imageBase64}
+                      alt="Vorschau"
+                      className="w-12 h-12 rounded-lg object-cover border border-border bg-white shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink truncate">{imageMeta?.name || "Foto"}</p>
+                      <p className="text-[11px] text-ink-muted tabular-nums">
+                        Automatisch optimiert ({imageMeta?.sizeKb ?? "–"} KB)
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    aria-label="Foto entfernen"
+                    className="p-1.5 text-ink-muted hover:text-red-600 rounded-lg cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 4. Sender Details + Clear Anonymous Option */}
+            <div className="pt-4 border-t border-border space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-ink-soft">
+                  {isAnonymous ? "Anonyme Meldung aktiv" : "Wohin darf die Antwort gehen?"}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isAnonymous}
+                  onClick={() => {
+                    setIsAnonymous(!isAnonymous);
+                    setFieldError(null);
+                  }}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft hover:text-ink cursor-pointer"
+                >
+                  <span>Lieber anonym senden</span>
+                  <span
+                    className={`w-8 h-4.5 rounded-full transition-colors flex items-center px-0.5 ${
+                      isAnonymous ? "bg-brand justify-end" : "bg-stone-300 justify-start"
+                    }`}
+                  >
+                    <span className="w-3.5 h-3.5 rounded-full bg-white shadow-xs" />
+                  </span>
+                </button>
+              </div>
+
+              {!isAnonymous ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <input
                     type="text"
                     id="name"
                     name="name"
+                    aria-label="Dein Name"
+                    autoComplete="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    className="w-full px-5 py-4 rounded-2xl border-2 border-gray-100 focus:border-rek-magenta focus:ring-0 transition-all bg-gray-50/50 hover:bg-white focus:bg-white outline-none text-base"
-                    placeholder="Wie heißt du?"
-                    required
+                    className="w-full px-3.5 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none placeholder:text-ink-muted/75"
+                    placeholder="Dein Vor- oder Nachname"
                   />
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="email" className="block text-sm font-bold text-gray-700 ml-1">Deine E-Mail</label>
                   <input
                     type="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     id="email"
                     name="email"
+                    aria-label="Deine E-Mail-Adresse"
+                    autoComplete="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full px-5 py-4 rounded-2xl border-2 border-gray-100 focus:border-rek-magenta focus:ring-0 transition-all bg-gray-50/50 hover:bg-white focus:bg-white outline-none text-base"
-                    placeholder="damit ich dir antworten kann"
-                    required
+                    className="w-full px-3.5 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none placeholder:text-ink-muted/75"
+                    placeholder="Deine E-Mail-Adresse"
                   />
                 </div>
-              </div>
-
-
-
-              <div className="space-y-2">
-                <label htmlFor="infos" className="block text-sm font-bold text-gray-700 ml-1">Was beschäftigt dich?</label>
-                <textarea
-                  id="infos"
-                  name="infos"
-                  rows={6}
-                  value={formData.infos}
-                  onChange={handleInputChange}
-                  className="w-full px-5 py-4 rounded-2xl border-2 border-gray-100 focus:border-rek-magenta focus:ring-0 transition-all bg-gray-50/50 hover:bg-white focus:bg-white outline-none resize-none text-base"
-                  placeholder="Was beschäftigt dich? Das kann ein Straßenproblem sein, eine Sorge um die Schule deiner Kinder – oder einfach etwas, das du schon lange loswerden wolltest."
-                  required
-                />
-              </div>
-
-
-
-              {/* Simplified Image Attachment Section */}
-              <div className="py-4 border-t border-gray-50">
-                <div className="flex items-center justify-between mb-4">
-                  <label className="text-sm font-bold text-gray-700 flex items-center cursor-pointer" onClick={() => !imageBase64 && fileInputRef.current?.click()}>
-                    <ImageIcon className="w-4 h-4 mr-2 text-gray-400" />
-                    Foto mitschicken? (Optional)
-                  </label>
-                  {imageBase64 && (
-                    <button type="button" onClick={handleRemoveImage} className="text-xs text-red-500 font-semibold">Entfernen</button>
-                  )}
-                </div>
-
-
-                {!imageBase64 ? (
-                  <div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      ref={fileInputRef}
-                      onChange={handleImageUpload}
-                    />
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.01, borderColor: "var(--color-rek-magenta)" }}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="w-full flex items-center justify-center px-4 py-8 border-2 border-dashed border-gray-200 rounded-2xl text-gray-400 hover:text-rek-magenta transition-all bg-white"
-                    >
-                      <ImageIcon className="w-6 h-6 mr-3 opacity-20" />
-                      <span className="font-semibold text-gray-600 text-sm">Bild auswählen</span>
-                    </motion.button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="relative rounded-2xl border border-gray-100 overflow-hidden bg-gray-50 max-h-48 flex items-center justify-center">
-                      <img src={imageBase64} alt="Vorschau" className="max-h-48 object-contain" />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-
-
-              <motion.button
-                type="submit"
-                disabled={isSubmitting}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full flex items-center justify-center px-8 py-5 text-xl font-bold rounded-2xl text-white bg-rek-magenta hover:bg-rek-magenta-dark transition-all shadow-xl shadow-rek-magenta/20 disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                ) : (
-                  <>
-                    Brief senden
-                    <Send className="ml-3 w-6 h-6" />
-                  </>
-                )}
-              </motion.button>
-
-              <p className="text-center text-sm text-gray-500 mt-6">
-                Deine Nachricht geht nur an mich. Ich behandle sie vertraulich.
-              </p>
-
-              {submitStatus === "error" && (
-
-                <p className="text-center text-red-500 font-bold mt-4">
-                  Ein Fehler ist aufgetreten. Bitte versuche es später erneut.
+              ) : (
+                <p className="text-xs text-ink-muted bg-surface rounded-xl px-3.5 py-2.5 border border-border">
+                  Du bleibst komplett anonym – Name und E-Mail werden nicht abgefragt (dadurch ist keine direkte
+                  Antwort möglich).
                 </p>
               )}
-            </form>
-          )}
-        </motion.div>
+            </div>
 
+            {/* 5. Privacy & Warm Submit */}
+            <label className="flex items-start gap-2.5 cursor-pointer select-none pt-0.5">
+              <input
+                type="checkbox"
+                checked={privacyAccepted}
+                onChange={(e) => {
+                  setPrivacyAccepted(e.target.checked);
+                  setFieldError(null);
+                }}
+                className="mt-0.5 w-5 h-5 rounded border-border-strong accent-[var(--color-brand)] cursor-pointer shrink-0"
+              />
+              <span className="text-xs text-ink-muted leading-relaxed">
+                Ich bin einverstanden, dass meine Nachricht zur persönlichen Bearbeitung gemäß{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenDatenschutz();
+                  }}
+                  className="font-semibold text-ink hover:text-brand underline underline-offset-2 cursor-pointer"
+                >
+                  Datenschutzerklärung
+                </button>{" "}
+                genutzt wird.
+              </span>
+            </label>
+
+            {fieldError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800"
+              >
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <span>{fieldError}</span>
+              </div>
+            )}
+
+            {submitStatus === "error" && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800"
+              >
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <span>
+                  Übertragung fehlgeschlagen. Bitte erneut versuchen oder direkt an{" "}
+                  <a href={`mailto:${tenant.email}`} className="font-semibold underline">
+                    {tenant.email}
+                  </a>{" "}
+                  schreiben.
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full flex items-center justify-center gap-2.5 px-6 py-4 text-[15px] font-bold rounded-xl text-white bg-brand hover:bg-brand-dark shadow-md shadow-brand/15 transition-all disabled:opacity-60 cursor-pointer active:scale-[0.99]"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                    Nachricht wird gesendet …
+                  </>
+                ) : (
+                  <>
+                    {tenant.isDemo ? "Nachricht in der Vorschau testen" : "Nachricht jetzt absenden"}
+                    <Send className="w-4.5 h-4.5" />
+                  </>
+                )}
+              </button>
+
+              <p className="text-center text-[11.5px] text-ink-muted">
+                Kostenlos, unverbindlich &amp; garantiert kein Werbe-Newsletter.
+              </p>
+            </div>
+          </form>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

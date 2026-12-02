@@ -1,95 +1,168 @@
 @import "tailwindcss";
 
 @theme {
-  --color-rek-gelb: #ffed00;
-  --color-rek-magenta: #e5007d;
-  --color-rek-magenta-dark: #c4006a;
-  --color-rek-gray-50: #f9fafb;
-  --color-rek-gray-100: #f3f4f6;
-  --color-rek-gray-200: #e5e7eb;
-  --color-rek-gray-600: #4b5563;
-  --color-rek-gray-900: #111827;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Freundliche, vertrauensvolle Markenfarbe pro Mandant (dynamisch auf :root) */
+  --color-brand: #c40c61;
+  --color-brand-dark: #9e084d;
+
+  /* Kompatibilitäts-Aliase für bestehende Modals */
+  --color-rek-magenta: var(--color-brand);
+  --color-rek-magenta-dark: var(--color-brand-dark);
+
+  /* Warme, einladende Oberflächen statt sterilem Klinik-Weiß */
+  --color-paper: #fbfaf7;
+  --color-surface: #f3f0ea;
+  --color-border: #e5e0d6;
+  --color-border-strong: #d3cdc1;
+  --color-ink: #16181f;
+  --color-ink-soft: #373b46;
+  --color-ink-muted: #616673;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  section[id] {
+    scroll-margin-top: 4.5rem;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.024em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
   }
 }
 
-/* Badge rheindorf.digital */
-.badge-rheindorf {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-  cursor: pointer;
-  gap: 0;
-}
-.badge-rheindorf__inner {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 16px;
-  border: 1px solid rgba(255,255,255,0.12);
-  border-right: none;
-  background: rgba(0,0,0,0.35);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-radius: 6px 0 0 6px;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.35s, background 0.35s;
-}
-.badge-rheindorf__inner::before {
-  content: '';
-  position: absolute;
-  top: 0; left: -100%; width: 55%; height: 100%;
-  background: linear-gradient(90deg, transparent,
-    rgba(0,255,102,0.12), transparent);
-  transition: left 0.55s ease;
-}
-.badge-rheindorf__inner::after {
-  content: '';
-  position: absolute; inset: 0;
-  background: repeating-linear-gradient(0deg,
-    transparent, transparent 2px,
-    rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
-  pointer-events: none;
-}
-.badge-rheindorf:hover .badge-rheindorf__inner {
-  border-color: rgba(255,255,255,0.22);
-  background: rgba(0,0,0,0.5);
-}
-.badge-rheindorf:hover .badge-rheindorf__inner::before {
-  left: 150%;
-}
-.badge-rheindorf__text { position: relative; z-index: 3; }
-.badge-rheindorf__eyebrow {
-  display: block;
-  font-size: 9px;
-  color: rgba(255,255,255,0.4);
-  letter-spacing: 2.5px;
-  text-transform: uppercase;
-  margin-bottom: 1px;
-  font-weight: 500;
-}
-.badge-rheindorf__name {
-  display: block;
-  font-size: 12px;
-  color: rgba(255,255,255,0.9);
-  font-weight: 700;
-  letter-spacing: 0.3px;
-}
-.badge-rheindorf__name span { color: #00ff66; }
-.badge-rheindorf__tip {
-  width: 0; height: 0;
-  border-top: 18px solid transparent;
-  border-bottom: 18px solid transparent;
-  border-left: 9px solid rgba(0,0,0,0.35);
-  transition: border-left-color 0.35s;
-  flex-shrink: 0;
-}
-.badge-rheindorf:hover .badge-rheindorf__tip {
-  border-left-color: rgba(0,0,0,0.5);
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
+/* Sanfter, warmer Hintergrund-Verlauf im Hero – wirkt einladend & passt sich jeder Parteifarbe an */
+.hero-warm-backdrop {
+  background:
+    radial-gradient(
+      900px circle at 12% 10%,
+      color-mix(in srgb, var(--color-brand) 8%, transparent) 0%,
+      transparent 65%
+    ),
+    radial-gradient(
+      800px circle at 88% 20%,
+      rgba(245, 195, 110, 0.12) 0%,
+      transparent 60%
+    ),
+    linear-gradient(180deg, #f8f5ef 0%, #fbfaf7 100%);
+}
+
+/* Dynamische sanfte Marken-Tönung für freundliche Icon-Badges */
+.bg-brand-tint {
+  background-color: color-mix(in srgb, var(--color-brand) 9%, #ffffff);
+}
+
+.border-brand-tint {
+  border-color: color-mix(in srgb, var(--color-brand) 24%, transparent);
+}
+
+/* Einladende Briefbogen-Karte mit warmer Tiefe */
+.card-elevated {
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  box-shadow:
+    0 2px 6px rgba(22, 24, 31, 0.03),
+    0 28px 60px -18px rgba(10, 14, 22, 0.35);
+}
+
+/* rheindorf.digital Footer-Badge */
+.badge-rheindorf {
+  display: inline-flex;
+  align-items: stretch;
+  text-decoration: none;
+  font-family: var(--font-sans);
+  border-radius: 5px;
+  overflow: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.badge-rheindorf:hover {
+  transform: translateY(-1px);
+}
+.badge-rheindorf__inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-right: none;
+  border-radius: 5px 0 0 5px;
+}
+.badge-rheindorf__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+  gap: 2px;
+}
+.badge-rheindorf__eyebrow {
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+}
+.badge-rheindorf__name {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #f3f4f6;
+}
+.badge-rheindorf__name span {
+  color: #e11d48;
+}
+.badge-rheindorf__tip {
+  width: 4px;
+  background: #e11d48;
+  flex-shrink: 0;
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* iOS Safari: keine Auto-Zoom-Falle bei Eingabefeldern (unlayered, schlägt Utility-Klassen) */
+@media (max-width: 639px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
