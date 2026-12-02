@@ -1,4 +1,4 @@
-import { MapPin, MessageCircle, SearchCheck, MailCheck } from "lucide-react";
+import { MapPin, MessageCircle, SearchCheck, MailCheck, CheckCircle2 } from "lucide-react";
 import Form from "./Form";
 import type { RekKommune, TenantPreset } from "../constants/rek";
 
@@ -65,7 +65,7 @@ export default function Hero({
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-9 sm:pt-9 sm:pb-12 lg:pt-10 lg:pb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
             {/* Left: warm greeting */}
-            <div className="lg:col-span-5 lg:pt-3 space-y-4 sm:space-y-5 text-white">
+            <div className="lg:col-span-5 lg:pt-6 space-y-4 sm:space-y-5 text-white">
               <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/12 border border-white/20 backdrop-blur-md text-xs font-medium">
                 <MapPin className="w-3.5 h-3.5 text-white/90 shrink-0" />
                 <span className="truncate">
@@ -88,7 +88,7 @@ export default function Hero({
               </p>
 
               {/* Sender card (glass) */}
-              <div className="flex items-center gap-3.5 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md p-3 pr-4 max-w-md">
+              <div className="flex items-center gap-3.5 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md p-3.5 pr-4 max-w-lg">
                 {!isFraktion && tenant.portraitUrl ? (
                   <img
                     src={`${import.meta.env.BASE_URL}${tenant.portraitUrl}`}
@@ -119,7 +119,7 @@ export default function Hero({
                     {isFraktion ? "Direkter Fraktionsdialog" : "Hallo, ich bin"}
                   </span>
                   <p className="text-[15px] font-bold leading-snug">{tenant.recipientTitle}</p>
-                  <p className="text-xs text-white/75 leading-snug mt-0.5">{tenant.recipientRole}</p>
+                  <p className="text-xs text-white/80 leading-snug mt-0.5">{tenant.recipientRole}</p>
                   <a
                     href="#ueber-mich"
                     className="inline-block text-xs font-semibold text-white underline underline-offset-4 decoration-white/50 hover:decoration-white mt-1"
@@ -128,6 +128,22 @@ export default function Hero({
                   </a>
                 </div>
               </div>
+
+              {/* Subtle desktop trust points for balanced left/right rhythm */}
+              <ul className="hidden lg:flex flex-col gap-2 pt-1 text-xs text-white/80">
+                {[
+                  "Direkt vom Handy inkl. Foto & GPS-Standort",
+                  "Optional komplett anonym & ohne Cookie-Banner",
+                  isFraktion
+                    ? "Jede Meldung landet direkt beim zuständigen Fachsprecher"
+                    : "Persönliche Antwort – garantiert kein Werbe-Newsletter",
+                ].map((line) => (
+                  <li key={line} className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Right: compact, inviting letter */}

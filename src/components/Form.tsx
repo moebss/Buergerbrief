@@ -600,7 +600,7 @@ export default function Form({
                 onChange={handleInputChange}
                 onPaste={handlePaste}
                 aria-invalid={errorField === "infos"}
-                className={`w-full px-3.5 py-2.5 rounded-xl border bg-[#fcfbf9] focus:bg-white outline-none transition-colors resize-y min-h-[88px] max-h-[240px] text-base sm:text-[15px] text-ink leading-relaxed placeholder:text-ink-muted/75 ${
+                className={`w-full px-3.5 py-2.5 rounded-xl border bg-[#fcfbf9] focus:bg-white outline-none transition-colors resize-none min-h-[88px] max-h-[240px] text-base sm:text-[15px] text-ink leading-relaxed placeholder:text-ink-muted/75 ${
                   errorField === "infos"
                     ? "border-red-500 ring-2 ring-red-100"
                     : "border-border-strong focus:border-brand"
