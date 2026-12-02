@@ -22,7 +22,7 @@ export default function Contact({ tenant }: ContactProps) {
   };
 
   return (
-    <section id="ueber-mich" className="py-14 sm:py-20 bg-paper border-b border-border">
+    <section id="ueber-mich" className="py-14 sm:py-18 bg-paper border-b border-border">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {isFraktion && tenant.teamMembers ? (
           /* White-Label Fraktions-Vorstellung */
@@ -32,12 +32,12 @@ export default function Contact({ tenant }: ContactProps) {
                 Über uns
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-ink">
-                Echte Menschen statt anonymes Rathaus-Postfach
+                Echte Menschen statt anonymes Behörden-Postfach
               </h2>
               <p className="mt-2.5 text-sm sm:text-base text-ink-soft leading-relaxed">
-                Hinter {tenant.recipientTitle} stehen engagierte Bürgerinnen und Bürger aus den Stadtteilen, die sich
-                ehrenamtlich im Rat und in den Ausschüssen einsetzen. Dein Hinweis landet direkt bei den Menschen, die
-                das Thema vor Ort anpacken können.
+                Hinter {tenant.recipientTitle} stehen engagierte Bürgerinnen und Bürger vor Ort, die sich in den Gremien
+                und Fachausschüssen einsetzen. Dein Hinweis landet direkt bei den Menschen, die das Thema konkret
+                anpacken können.
               </p>
             </div>
 
@@ -97,7 +97,6 @@ export default function Contact({ tenant }: ContactProps) {
         ) : (
           /* Persönliche Vorstellung (Alexander Rheindorf / Einzelmandat) */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Portrait Side (eigenständiges Unikat: alexander-rheindorf-portrait.jpg, nicht das Hero-Foto!) */}
             <div className="lg:col-span-5">
               <div className="max-w-[300px] sm:max-w-[360px] lg:max-w-none mx-auto">
                 <div className="rounded-3xl overflow-hidden bg-white border border-border shadow-[0_18px_42px_-16px_rgba(22,24,31,0.14)]">
@@ -105,7 +104,7 @@ export default function Contact({ tenant }: ContactProps) {
                     <img
                       src={`${import.meta.env.BASE_URL}alexander-rheindorf-portrait.jpg`}
                       alt="Alexander Rheindorf – Kommunalpolitiker im Rhein-Erft-Kreis"
-                      className="w-full aspect-[4/4.3] object-cover object-top"
+                      className="w-full aspect-[4/4.2] object-cover object-top"
                       loading="lazy"
                     />
                   ) : (
@@ -121,7 +120,9 @@ export default function Contact({ tenant }: ContactProps) {
                   <div className="px-5 py-4 bg-white border-t border-border flex items-center justify-between gap-3">
                     <div>
                       <p className="text-[15px] font-bold text-ink">{tenant.recipientTitle}</p>
-                      <p className="text-xs text-ink-muted mt-0.5">{tenant.recipientLocation} · {tenant.regionLabel}</p>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        {tenant.recipientLocation} · {tenant.regionLabel}
+                      </p>
                     </div>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-tint text-brand text-xs font-semibold shrink-0">
                       <MapPin className="w-3.5 h-3.5" />
@@ -132,7 +133,6 @@ export default function Contact({ tenant }: ContactProps) {
               </div>
             </div>
 
-            {/* Personal Story Side */}
             <div className="lg:col-span-7 space-y-5">
               <div>
                 <span className="inline-block px-3 py-1 rounded-full bg-surface border border-border text-xs font-semibold text-brand mb-3">
@@ -157,12 +157,14 @@ export default function Contact({ tenant }: ContactProps) {
                 </p>
               </div>
 
-              {/* 3 Concrete Personal Anchor Facts */}
+              {/* 3 Concrete Personal Anchor Facts (all crisp single-line) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div className="rounded-xl bg-surface/80 border border-border p-3.5 flex items-start gap-2.5">
                   <Home className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                   <div>
-                    <span className="block text-[11px] text-ink-muted">Zuhause in</span>
+                    <span className="block text-[11px] text-ink-muted">
+                      {isRheindorf ? "Zuhause in" : "Anlaufstelle"}
+                    </span>
                     <span className="text-xs font-bold text-ink">{tenant.recipientLocation}</span>
                   </div>
                 </div>
@@ -172,7 +174,7 @@ export default function Contact({ tenant }: ContactProps) {
                   <div>
                     <span className="block text-[11px] text-ink-muted">Engagement</span>
                     <span className="text-xs font-bold text-ink">
-                      {isRheindorf ? "FDP Rhein-Erft" : tenant.regionLabel}
+                      {isRheindorf ? "FDP Rhein-Erft" : tenant.partyBadge}
                     </span>
                   </div>
                 </div>
@@ -180,17 +182,18 @@ export default function Contact({ tenant }: ContactProps) {
                 <div className="rounded-xl bg-surface/80 border border-border p-3.5 flex items-start gap-2.5">
                   <HeartHandshake className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                   <div>
-                    <span className="block text-[11px] text-ink-muted">Versprechen</span>
-                    <span className="text-xs font-bold text-ink">Erst zuhören, dann handeln</span>
+                    <span className="block text-[11px] text-ink-muted">Grundsatz</span>
+                    <span className="text-xs font-bold text-ink">Zuhören &amp; handeln</span>
                   </div>
                 </div>
               </div>
 
-              {/* Personal Sign-Off + Direct Actions */}
               <div className="pt-4 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold text-ink">
-                    {isRheindorf ? "Ich freue mich auf deine Nachricht – Alexander" : `Herzliche Grüße – ${tenant.recipientTitle}`}
+                    {isRheindorf
+                      ? "Ich freue mich auf deine Nachricht – Alexander"
+                      : `Herzliche Grüße – ${tenant.recipientTitle}`}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
                     <a
@@ -202,7 +205,7 @@ export default function Contact({ tenant }: ContactProps) {
                     <button
                       type="button"
                       onClick={handleCopyEmail}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-surface border border-border text-[11px] font-medium text-ink-soft hover:text-ink cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface border border-border text-[11px] font-medium text-ink-soft hover:text-ink cursor-pointer"
                     >
                       {copied ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
                       {copied ? "Kopiert" : "Kopieren"}

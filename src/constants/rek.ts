@@ -19,42 +19,48 @@ export const TOPIC_CATEGORIES = [
     label: "Straßen, Radwege & Verkehr",
     shortLabel: "Verkehr & Straßen",
     committee: "Ausschuss für Mobilität & Infrastruktur",
-    placeholder: "Beschreibe kurz dein Anliegen – z. B. eine unübersichtliche Kreuzung, Schäden am Radweg oder Baustellenprobleme …",
+    placeholder:
+      "Beschreibe kurz dein Anliegen – z. B. eine unübersichtliche Kreuzung, Schäden am Radweg oder Baustellenprobleme …",
   },
   {
     id: "oepnv",
     label: "Bus, Bahn & Pendleralltag",
     shortLabel: "Bus & Bahn",
     committee: "Verkehrsausschuss & Nahverkehr",
-    placeholder: "Beschreibe kurz dein Anliegen – z. B. ausfallende Verbindungen, fehlende Anschlüsse oder Haltestellenmängel …",
+    placeholder:
+      "Beschreibe kurz dein Anliegen – z. B. ausfallende Verbindungen, fehlende Anschlüsse oder Haltestellenmängel …",
   },
   {
     id: "bildung",
     label: "Schule, Kita & Familie",
     shortLabel: "Schule & Kita",
     committee: "Ausschuss für Schule, Bildung & Jugend",
-    placeholder: "Beschreibe kurz dein Anliegen – z. B. Betreuungssituation, Schulgebäude, Schulwegsicherheit oder Spielplätze …",
+    placeholder:
+      "Beschreibe kurz dein Anliegen – z. B. Betreuungssituation, Schulgebäude, Schulwegsicherheit oder Spielplätze …",
   },
   {
     id: "verwaltung",
     label: "Verwaltung & Bürgerservice",
     shortLabel: "Verwaltung & Service",
     committee: "Haupt- & Digitalisierungsausschuss",
-    placeholder: "Beschreibe kurz dein Anliegen – z. B. lange Wartezeiten auf Termine, komplizierte Anträge oder fehlende Online-Dienste …",
+    placeholder:
+      "Beschreibe kurz dein Anliegen – z. B. lange Wartezeiten auf Termine, komplizierte Anträge oder fehlende Online-Dienste …",
   },
   {
     id: "ortsbild",
     label: "Ortsbild, Sicherheit & Gewerbe",
     shortLabel: "Ortsbild & Sicherheit",
     committee: "Ausschuss für Stadtentwicklung & Ordnung",
-    placeholder: "Beschreibe kurz dein Anliegen – z. B. Beleuchtung, Sauberkeit, Leerstand oder Anliegen lokaler Betriebe & Vereine …",
+    placeholder:
+      "Beschreibe kurz dein Anliegen – z. B. Beleuchtung, Sauberkeit, Leerstand oder Anliegen lokaler Betriebe & Vereine …",
   },
   {
     id: "idee",
     label: "Idee, Vorschlag oder Feedback",
     shortLabel: "Idee & Allgemeines",
     committee: "Direktvorlage / Fraktionsvorstand",
-    placeholder: "Schreib einfach in deinen eigenen Worten, was dir vor Ort auffällt oder welchen Vorschlag du mitgeben möchtest …",
+    placeholder:
+      "Schreib einfach in deinen eigenen Worten, was dir vor Ort auffällt oder welchen Vorschlag du mitgeben möchtest …",
   },
 ] as const;
 
@@ -82,7 +88,7 @@ export const IMPACT_TEMPLATES: ImpactTemplateItem[] = [
   },
   {
     num: "219",
-    locationIndex: 7,
+    locationIndex: 2,
     category: "Bus & Bahn",
     title: "Abendliche Busanschlüsse an verspätete Regionalbahnen",
     summary: "Pendler meldeten knapp verpasste Anschlussbusse bei geringfügigen Zugverspätungen.",
@@ -92,7 +98,7 @@ export const IMPACT_TEMPLATES: ImpactTemplateItem[] = [
   },
   {
     num: "198",
-    locationIndex: 2,
+    locationIndex: 0,
     category: "Ortsbild & Sicherheit",
     title: "Zugewachsene Sichtachse an Einmündung freigeschnitten",
     summary: "Bürgerhinweis mit Foto dokumentierte eingeschränkte Sicht für Radfahrende.",
@@ -123,6 +129,7 @@ export interface TenantPreset {
   email: string;
   responseSla: string;
   portraitUrl?: string;
+  heroImageUrl?: string;
   locationsLabel: string;
   locations: string[];
   teamMembers?: TeamSpokesperson[];
@@ -149,12 +156,13 @@ export const TENANT_PRESETS: TenantPreset[] = [
     email: "alexander.rheindorf@fdp-rek.de",
     responseSla: "Antwort in 2–4 Tagen",
     portraitUrl: "alexander-rheindorf.jpg",
+    heroImageUrl: "hero-bg.png",
     locationsLabel: "Kommune",
     locations: [...REK_KOMMUNEN],
     isDemo: false,
     colors: {
-      primary: "#b80a5a",
-      primaryDark: "#940748",
+      primary: "#c40c61",
+      primaryDark: "#9e084d",
       swatchLabel: "Bordeaux-Magenta",
     },
   },
@@ -290,6 +298,15 @@ export const TENANT_PRESETS: TenantPreset[] = [
   },
 ];
 
+function darkenHex(hex: string, factor = 0.8): string {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return hex;
+  const r = Math.max(0, Math.round(parseInt(clean.slice(0, 2), 16) * factor));
+  const g = Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * factor));
+  const b = Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * factor));
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+}
+
 export function buildCustomTenant(
   base: TenantPreset,
   overrides: { name?: string; region?: string; primaryHex?: string }
@@ -329,6 +346,8 @@ export function buildCustomTenant(
   return {
     ...base,
     isDemo: true,
+    heroImageUrl: undefined,
+    portraitUrl: undefined,
     codePrefix: cleanCode,
     partyBadge: overrides.name?.trim() ? name : base.partyBadge,
     recipientTitle: name,
@@ -338,7 +357,7 @@ export function buildCustomTenant(
     colors: {
       ...base.colors,
       primary,
-      primaryDark: primary,
+      primaryDark: darkenHex(primary, 0.78),
     },
   };
 }

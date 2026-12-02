@@ -14,6 +14,7 @@ import FraktionsShowcase from "./components/FraktionsShowcase";
 import {
   TENANT_PRESETS,
   TOPIC_CATEGORIES,
+  buildCustomTenant,
   type RekKommune,
   type TenantPreset,
 } from "./constants/rek";
@@ -26,7 +27,7 @@ export default function App() {
   const [selectedTopic, setSelectedTopic] = useState<string>("");
   const [openDemoOnLoad, setOpenDemoOnLoad] = useState(false);
 
-  // Read URL campaign deep-links (?kommune=Kerpen, ?thema=verkehr, ?demo=1, ?fraktion=cdu-fraktion)
+  // Read URL campaign deep-links (?kommune=, ?thema=, ?demo=1, ?fraktion=, ?name=, ?region=, ?color=)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
@@ -36,9 +37,21 @@ export default function App() {
       const matchedTenant = TENANT_PRESETS.find((p) => p.id === fraktionParam.toLowerCase());
       if (matchedTenant) {
         initialTenant = matchedTenant;
-        setActiveTenant(matchedTenant);
       }
     }
+
+    const nameParam = params.get("name") || undefined;
+    const regionParam = params.get("region") || undefined;
+    const colorParam = params.get("color") || undefined;
+    if (nameParam || regionParam || colorParam) {
+      initialTenant = buildCustomTenant(initialTenant, {
+        name: nameParam,
+        region: regionParam,
+        primaryHex: colorParam,
+      });
+    }
+
+    setActiveTenant(initialTenant);
 
     const kommuneParam = params.get("kommune");
     if (kommuneParam) {
@@ -61,11 +74,15 @@ export default function App() {
     }
   }, []);
 
-  // Dynamically apply single disciplined brand color to :root
+  // Dynamically apply brand color AND document.title for active tenant
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty("--color-brand", activeTenant.colors.primary);
     root.style.setProperty("--color-brand-dark", activeTenant.colors.primaryDark);
+    document.title =
+      activeTenant.id === "rheindorf"
+        ? "Bürgerbrief Rhein-Erft-Kreis – Direktkontakt zu Alexander Rheindorf"
+        : `${activeTenant.brandName} · ${activeTenant.regionLabel}`;
   }, [activeTenant]);
 
   const handleSelectTenant = (nextTenant: TenantPreset) => {
@@ -108,8 +125,8 @@ export default function App() {
         <FAQ tenant={activeTenant} />
       </main>
 
-      {/* Clean, Restrained Footer */}
-      <footer className="bg-[#14161b] pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pb-14 text-stone-400 border-t border-border">
+      {/* Clean, Restrained Footer (extra bottom clearance on desktop so floating pill never overlaps text) */}
+      <footer className="bg-[#14161b] pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pb-20 text-stone-400 border-t border-border">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-sm text-white font-medium">
@@ -127,21 +144,21 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIsFraktionsModalOpen(true)}
-              className="text-stone-300 hover:text-white transition-colors cursor-pointer"
+              className="py-1.5 text-stone-300 hover:text-white transition-colors cursor-pointer"
             >
               Für Fraktionen &amp; Verbände
             </button>
             <button
               type="button"
               onClick={() => setActiveModal("impressum")}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="py-1.5 hover:text-white transition-colors cursor-pointer"
             >
               Impressum
             </button>
             <button
               type="button"
               onClick={() => setActiveModal("datenschutz")}
-              className="hover:text-white transition-colors cursor-pointer"
+              className="py-1.5 hover:text-white transition-colors cursor-pointer"
             >
               Datenschutz
             </button>
@@ -179,7 +196,7 @@ export default function App() {
         defaultOpenPopover={openDemoOnLoad}
       />
 
-      <LegalModals activeModal={activeModal} onClose={() => setActiveModal(null)} />
+      <LegalModals tenant={activeTenant} activeModal={activeModal} onClose={() => setActiveModal(null)} />
     </div>
   );
 }

@@ -23,27 +23,49 @@ export default function Hero({
 
   return (
     <>
-      {/* Atmosphärische Heimat-Bühne: Regionalfoto + Marken-Duotone (passt sich jedem Mandanten an) */}
+      {/* Atmosphärische Bühne: Regionalfoto bei eigenem Mandat, edler Architektur-Duotone bei White-Label-Fraktionen */}
       <section id="top" className="relative overflow-hidden bg-[#0f141d] border-b border-border">
-        <img
-          src={`${import.meta.env.BASE_URL}hero-bg.png`}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-          fetchPriority="high"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(105deg, color-mix(in srgb, var(--color-brand-dark) 58%, #0f141d) 0%, rgba(15,20,29,0.88) 55%, rgba(15,20,29,0.7) 100%)",
-          }}
-        />
+        {tenant.heroImageUrl ? (
+          <>
+            <img
+              src={`${import.meta.env.BASE_URL}${tenant.heroImageUrl}`}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+              fetchPriority="high"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(105deg, color-mix(in srgb, var(--color-brand-dark) 58%, #0f141d) 0%, rgba(15,20,29,0.86) 55%, rgba(15,20,29,0.68) 100%)",
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(900px circle at 15% 20%, color-mix(in srgb, var(--color-brand) 48%, #0f141d) 0%, transparent 65%), linear-gradient(125deg, color-mix(in srgb, var(--color-brand-dark) 62%, #0e131b) 0%, #101622 65%, #161d2b 100%)",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 opacity-[0.07]"
+              style={{
+                backgroundImage: "radial-gradient(#ffffff 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
+              }}
+            />
+          </>
+        )}
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-7 pb-10 sm:pt-12 sm:pb-16 lg:pt-14 lg:pb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-start">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-9 sm:pt-9 sm:pb-12 lg:pt-10 lg:pb-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
             {/* Left: warm greeting */}
-            <div className="lg:col-span-5 space-y-5 sm:space-y-6 text-white">
+            <div className="lg:col-span-5 lg:pt-3 space-y-4 sm:space-y-5 text-white">
               <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/12 border border-white/20 backdrop-blur-md text-xs font-medium">
                 <MapPin className="w-3.5 h-3.5 text-white/90 shrink-0" />
                 <span className="truncate">
@@ -51,7 +73,7 @@ export default function Hero({
                 </span>
               </span>
 
-              <h1 className="text-[1.75rem] leading-[1.15] sm:text-4xl lg:text-[2.7rem] font-bold">
+              <h1 className="text-[1.7rem] leading-[1.14] sm:text-4xl lg:text-[2.55rem] font-bold">
                 {selectedKommune
                   ? `Wo drückt in ${selectedKommune} der Schuh?`
                   : isFraktion
@@ -71,7 +93,7 @@ export default function Hero({
                   <img
                     src={`${import.meta.env.BASE_URL}${tenant.portraitUrl}`}
                     alt={tenant.recipientTitle}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover object-top border-2 border-white/60 shrink-0"
+                    className="w-15 h-15 sm:w-18 sm:h-18 rounded-xl object-cover object-top border-2 border-white/60 shrink-0"
                   />
                 ) : isFraktion && tenant.teamMembers ? (
                   <div className="flex -space-x-2.5 shrink-0">
@@ -79,7 +101,7 @@ export default function Hero({
                       <span
                         key={m.initials}
                         title={`${m.name} – ${m.role}`}
-                        className="w-11 h-11 rounded-full bg-white text-brand text-xs font-bold flex items-center justify-center ring-2 ring-white/40"
+                        className="w-10 h-10 rounded-full bg-white text-brand text-xs font-bold flex items-center justify-center ring-2 ring-white/40"
                       >
                         {m.initials}
                       </span>
@@ -97,12 +119,10 @@ export default function Hero({
                     {isFraktion ? "Direkter Fraktionsdialog" : "Hallo, ich bin"}
                   </span>
                   <p className="text-[15px] font-bold leading-snug">{tenant.recipientTitle}</p>
-                  <p className="text-xs text-white/75 leading-snug mt-0.5">
-                    {tenant.recipientRole}
-                  </p>
+                  <p className="text-xs text-white/75 leading-snug mt-0.5">{tenant.recipientRole}</p>
                   <a
                     href="#ueber-mich"
-                    className="inline-block text-xs font-semibold text-white underline underline-offset-4 decoration-white/50 hover:decoration-white mt-1.5"
+                    className="inline-block text-xs font-semibold text-white underline underline-offset-4 decoration-white/50 hover:decoration-white mt-1"
                   >
                     {isFraktion ? "Unser Team kennenlernen ↓" : "Mehr über mich ↓"}
                   </a>
@@ -110,7 +130,7 @@ export default function Hero({
               </div>
             </div>
 
-            {/* Right: the letter */}
+            {/* Right: compact, inviting letter */}
             <div className="lg:col-span-7">
               <Form
                 tenant={tenant}
@@ -126,7 +146,7 @@ export default function Hero({
       </section>
 
       {/* 3 steps */}
-      <section id="ablauf" className="py-8 sm:py-12 bg-paper border-b border-border">
+      <section id="ablauf" className="py-7 sm:py-10 bg-paper border-b border-border">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="rounded-2xl bg-white border border-border divide-y md:divide-y-0 md:divide-x divide-border grid grid-cols-1 md:grid-cols-3">
             {[
@@ -148,7 +168,7 @@ export default function Hero({
                 text: "Persönliche Rückmeldung statt Standard-Floskel – vertraulich.",
               },
             ].map((s) => (
-              <div key={s.title} className="flex items-start gap-3.5 p-5 sm:p-6">
+              <div key={s.title} className="flex items-start gap-3.5 p-4.5 sm:p-5.5">
                 <div className="w-10 h-10 rounded-xl bg-brand-tint text-brand flex items-center justify-center shrink-0">
                   <s.icon className="w-5 h-5" />
                 </div>

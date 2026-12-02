@@ -10,6 +10,7 @@ import {
   FileCheck2,
   SlidersHorizontal,
   RotateCcw,
+  Inbox,
 } from "lucide-react";
 import {
   TENANT_PRESETS,
@@ -85,9 +86,20 @@ export default function FraktionsShowcase({
 
   const originBase =
     typeof window !== "undefined" && window.location.origin
-      ? window.location.origin
-      : "https://buergerbrief-rheinerft.de";
-  const campaignUrl = `${originBase}/?kommune=${encodeURIComponent(demoCity)}`;
+      ? `${window.location.origin}${import.meta.env.BASE_URL}`
+      : "https://buergerbrief-rheinerft.de/";
+
+  const buildShareUrl = () => {
+    const params = new URLSearchParams();
+    if (activeTenant.id !== "rheindorf") params.set("fraktion", activeTenant.id);
+    if (demoCity) params.set("kommune", demoCity);
+    if (customName.trim()) params.set("name", customName.trim());
+    if (customRegion.trim()) params.set("region", customRegion.trim());
+    if (customHex && customHex !== activeTenant.colors.primary) params.set("color", customHex);
+    return `${originBase}?${params.toString()}`;
+  };
+
+  const campaignUrl = buildShareUrl();
 
   const handleCopyCampaignUrl = async () => {
     try {
@@ -101,13 +113,17 @@ export default function FraktionsShowcase({
 
   return (
     <>
-      {/* Discreet, Calm Bottom-Left White-Label Switcher (never overlaps right footer badge) */}
-      <div className={`fixed bottom-3 left-3 right-3 sm:right-auto sm:bottom-5 sm:left-5 z-40 ${isPopoverOpen ? "" : "hidden sm:block"}`}>
+      {/* Discreet Desktop White-Label Switcher (hidden on mobile unless opened, zero footer overlap) */}
+      <div
+        className={`fixed bottom-3 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-40 ${
+          isPopoverOpen ? "" : "hidden sm:block"
+        }`}
+      >
         {!isPopoverOpen ? (
           <button
             type="button"
             onClick={() => setIsPopoverOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/95 hover:bg-white border border-border-strong shadow-[0_6px_20px_-6px_rgba(20,22,27,0.14)] backdrop-blur-md text-xs font-medium text-ink transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/95 hover:bg-white border border-border-strong shadow-[0_6px_20px_-6px_rgba(20,22,27,0.16)] backdrop-blur-md text-xs font-medium text-ink transition-all cursor-pointer"
           >
             <span
               className="w-2 h-2 rounded-full shrink-0"
@@ -117,7 +133,7 @@ export default function FraktionsShowcase({
             <SlidersHorizontal className="w-3.5 h-3.5 text-ink-muted" />
           </button>
         ) : (
-          <div className="w-full sm:w-[340px] rounded-2xl bg-white border border-border-strong shadow-[0_20px_48px_-12px_rgba(20,22,27,0.18)] p-4 space-y-4">
+          <div className="w-full sm:w-[340px] rounded-2xl bg-white border border-border-strong shadow-[0_20px_48px_-12px_rgba(20,22,27,0.2)] p-4 space-y-4">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
               <div>
                 <p className="text-xs font-semibold text-ink">White-Label Vorschau</p>
@@ -127,13 +143,12 @@ export default function FraktionsShowcase({
                 type="button"
                 onClick={() => setIsPopoverOpen(false)}
                 aria-label="Vorschau schließen"
-                className="p-1 text-ink-muted hover:text-ink rounded-lg hover:bg-surface cursor-pointer"
+                className="p-1.5 text-ink-muted hover:text-ink rounded-lg hover:bg-surface cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* 6 Clean Presets */}
             <div className="grid grid-cols-2 gap-1.5">
               {TENANT_PRESETS.map((preset) => {
                 const active = activeTenant.id === preset.id && !customName && !customRegion;
@@ -162,7 +177,6 @@ export default function FraktionsShowcase({
               })}
             </div>
 
-            {/* Compact Live Customizer */}
             <div className="pt-3 border-t border-border space-y-2">
               <p className="text-[11px] font-medium text-ink-muted">Eigenen Namen &amp; Farbe testen</p>
               <input
@@ -174,7 +188,7 @@ export default function FraktionsShowcase({
                   applyLiveCustomization(val, customRegion, customHex);
                 }}
                 placeholder="Name (z. B. CDU-Fraktion Hürth)"
-                className="w-full px-2.5 py-1.5 rounded-lg border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
+                className="w-full px-2.5 py-2 rounded-lg border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
               />
               <div className="flex items-center gap-2">
                 <input
@@ -186,7 +200,7 @@ export default function FraktionsShowcase({
                     applyLiveCustomization(customName, val, customHex);
                   }}
                   placeholder="Stadt / Kreis (z. B. Hürth)"
-                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
+                  className="flex-1 px-2.5 py-2 rounded-lg border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
                 />
                 <input
                   type="color"
@@ -197,14 +211,14 @@ export default function FraktionsShowcase({
                     setCustomHex(hex);
                     applyLiveCustomization(customName, customRegion, hex);
                   }}
-                  className="w-8 h-7 rounded cursor-pointer border border-border bg-white p-0.5 shrink-0"
+                  className="w-8 h-8 rounded cursor-pointer border border-border bg-white p-0.5 shrink-0"
                 />
                 {(customName || customRegion || activeTenant.id !== "rheindorf") && (
                   <button
                     type="button"
                     onClick={handleResetToOriginal}
                     title="Zurücksetzen"
-                    className="p-1.5 rounded-lg border border-border text-ink-muted hover:text-ink cursor-pointer"
+                    className="p-2 rounded-lg border border-border text-ink-muted hover:text-ink cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -229,42 +243,87 @@ export default function FraktionsShowcase({
         )}
       </div>
 
-      {/* Executive White-Label Info Modal */}
+      {/* Executive White-Label Info Modal (also gives Mobile users 1-tap Preset Switching!) */}
       {isModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="fraktions-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6"
         >
-          <div className="absolute inset-0 bg-ink/45 backdrop-blur-xs" onClick={onCloseModal} />
+          <div className="absolute inset-0 bg-ink/50 backdrop-blur-xs" onClick={onCloseModal} />
 
-          <div className="relative bg-white w-full max-w-3xl max-h-[88dvh] rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
-            <div className="h-[2px] bg-brand shrink-0" />
+          <div className="relative bg-white w-full max-w-3xl max-h-[90dvh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
+            <div className="h-1 bg-brand shrink-0" />
 
-            <div className="px-6 py-4 bg-paper border-b border-border flex items-center justify-between gap-4 shrink-0">
+            <div className="px-5 sm:px-6 py-4 bg-paper border-b border-border flex items-center justify-between gap-4 shrink-0">
               <div>
-                <p className="text-xs font-medium text-brand">White-Label-System · rheindorf.digital</p>
-                <h2 id="fraktions-modal-title" className="text-lg sm:text-xl font-semibold text-ink mt-0.5">
-                  Digitaler Bürgerbrief für Fraktionen, Verbände &amp; Kandidaten
+                <p className="text-xs font-semibold text-brand">White-Label-System · rheindorf.digital</p>
+                <h2 id="fraktions-modal-title" className="text-lg sm:text-xl font-bold text-ink mt-0.5">
+                  Digitaler Bürgerbrief für Fraktionen &amp; Verbände
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onCloseModal}
                 aria-label="Schließen"
-                className="p-1.5 text-ink-muted hover:text-ink rounded-lg hover:bg-surface cursor-pointer"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink rounded-xl hover:bg-surface cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-6 sm:p-7 overflow-y-auto space-y-6 text-sm text-ink-soft leading-relaxed">
-              <p className="text-[15px] text-ink">
-                Statt unübersichtlicher <code className="px-1.5 py-0.5 rounded bg-surface text-xs">info@</code>-Mails
-                erhält Ihre Rats- oder Kreistagsfraktion eine ruhige, seriöse Anlaufstelle im eigenen Fraktions-Design –
-                sofort einsatzbereit auf eigener Domain.
-              </p>
+            <div className="p-5 sm:p-7 overflow-y-auto space-y-6 text-sm text-ink-soft leading-relaxed">
+              {/* Mobile & Desktop 1-Tap Preset Bar inside Modal */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-ink">Farb- &amp; Fraktions-Design live testen:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TENANT_PRESETS.map((preset) => {
+                    const active = activeTenant.id === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => onSelectTenant(preset)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-ink text-white border-ink font-semibold"
+                            : "bg-surface/70 hover:bg-surface border-border text-ink-soft"
+                        }`}
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: preset.colors.primary }}
+                        />
+                        {preset.shortTag}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Realistic Fraktionsbüro Inbox Preview */}
+              <div className="rounded-xl border border-border bg-[#faf8f4] p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
+                    <Inbox className="w-4 h-4 text-brand" />
+                    So kommt jede Meldung im Postfach Ihrer Geschäftsstelle an:
+                  </span>
+                  <span className="font-mono text-[11px] text-brand font-semibold">
+                    {activeTenant.codePrefix}-{new Date().getFullYear()}-4821
+                  </span>
+                </div>
+                <div className="rounded-lg bg-white border border-border p-3 text-xs space-y-1">
+                  <p className="font-semibold text-ink">
+                    Betreff: [{activeTenant.codePrefix}-{new Date().getFullYear()}-4821 · {demoCity}] Straßen, Radwege
+                    &amp; Verkehr
+                  </p>
+                  <p className="text-ink-muted">
+                    <strong>Fachausschuss:</strong> Ausschuss für Mobilität &amp; Infrastruktur ·{" "}
+                    <strong>Standort:</strong> OpenStreetMap-Pin + komprimiertes Foto im Anhang
+                  </p>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="rounded-xl border border-border p-4 space-y-1.5">
@@ -273,8 +332,8 @@ export default function FraktionsShowcase({
                     <span>Ausschuss-Vorstrukturierung</span>
                   </div>
                   <p className="text-xs text-ink-muted leading-relaxed">
-                    Jede Meldung kommt mit Vorgangs-ID, Ortsteil und zuständigem Fachausschuss bei Ihrer
-                    Geschäftsstelle an.
+                    Jede Meldung kommt mit Vorgangs-ID, Ortsteil und passendem Fachausschuss bei Ihrer Geschäftsstelle
+                    an.
                   </p>
                 </div>
 
@@ -319,7 +378,7 @@ export default function FraktionsShowcase({
                   </p>
                   <p className="text-xs text-ink-muted mt-0.5">
                     Über <code className="px-1 py-0.5 rounded bg-white border border-border">?kommune=…</code> ist der
-                    jeweilige Stadtteil beim Öffnen direkt vorausgewählt:
+                    jeweilige Ort beim Öffnen direkt vorausgewählt:
                   </p>
                 </div>
 
@@ -368,16 +427,17 @@ export default function FraktionsShowcase({
                 </div>
               </div>
 
+              {/* Party-Neutral Agency CTA */}
               <div className="rounded-xl bg-ink text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-semibold">Unverbindliche Einrichtung für Ihre Fraktion anfragen</p>
                   <p className="text-xs text-stone-400 mt-0.5">
-                    Inklusive Anpassung an Ihr Fraktions-Design, Ausschüsse und eigene Domain.
+                    Parteineutrale Umsetzung im Design Ihrer Fraktion inkl. eigener Domain &amp; Ausschuss-Struktur.
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
                   <a
-                    href="mailto:alexander.rheindorf@fdp-rek.de?subject=Anfrage%3A%20Digitaler%20B%C3%BCrgerbrief%20f%C3%BCr%20unsere%20Fraktion"
+                    href="mailto:kontakt@rheindorf.digital?subject=Anfrage%3A%20Digitaler%20B%C3%BCrgerbrief%20f%C3%BCr%20unsere%20Fraktion"
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors"
                   >
                     Anfrage senden

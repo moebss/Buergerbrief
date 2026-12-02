@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Compass,
   Train,
@@ -16,7 +16,6 @@ import {
   MapPin,
   LocateFixed,
   Copy,
-  ChevronDown,
   Mail,
 } from "lucide-react";
 import {
@@ -33,6 +32,17 @@ interface FormProps {
   onSelectTopic: (topic: string) => void;
   onOpenDatenschutz: () => void;
 }
+
+const DRAFT_STORAGE_KEY = "buergerbrief_draft_v1";
+
+const TOPIC_ICONS = {
+  verkehr: Compass,
+  oepnv: Train,
+  bildung: GraduationCap,
+  verwaltung: FileText,
+  ortsbild: Building2,
+  idee: Lightbulb,
+} as const;
 
 async function compressImageFile(file: File): Promise<{ dataUrl: string; sizeKb: number }> {
   return new Promise((resolve, reject) => {
@@ -73,15 +83,6 @@ async function compressImageFile(file: File): Promise<{ dataUrl: string; sizeKb:
   });
 }
 
-const TOPIC_ICONS = {
-  verkehr: Compass,
-  oepnv: Train,
-  bildung: GraduationCap,
-  verwaltung: FileText,
-  ortsbild: Building2,
-  idee: Lightbulb,
-} as const;
-
 function createVorgangsId(prefix: string): string {
   const num = Math.floor(1000 + Math.random() * 9000);
   return `${prefix}-${new Date().getFullYear()}-${num}`;
@@ -101,6 +102,7 @@ export default function Form({
     streetOrSpot: "",
     infos: "",
   });
+  const [draftRestored, setDraftRestored] = useState(false);
   const [showSpotField, setShowSpotField] = useState(false);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -110,7 +112,10 @@ export default function Form({
 
   const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [imageMeta, setImageMeta] = useState<{ name: string; sizeKb: number } | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+
   const [fieldError, setFieldError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<"infos" | "name" | "email" | "privacy" | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
@@ -124,8 +129,77 @@ export default function Form({
   } | null>(null);
   const [receiptCopied, setReceiptCopied] = useState(false);
 
+  const cardRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const infosRef = useRef<HTMLTextAreaElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const privacyRef = useRef<HTMLInputElement>(null);
+
   const isFraktion = tenant.mode === "fraktion";
+
+  // Restore saved citizen draft on mount (prevents text loss when switching smartphone apps)
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        name?: string;
+        email?: string;
+        streetOrSpot?: string;
+        infos?: string;
+        isAnonymous?: boolean;
+      };
+      if (parsed.infos?.trim() || parsed.name?.trim() || parsed.email?.trim()) {
+        setFormData({
+          name: parsed.name || "",
+          email: parsed.email || "",
+          streetOrSpot: parsed.streetOrSpot || "",
+          infos: parsed.infos || "",
+        });
+        if (parsed.streetOrSpot) setShowSpotField(true);
+        if (typeof parsed.isAnonymous === "boolean") setIsAnonymous(parsed.isAnonymous);
+        setDraftRestored(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // Debounced auto-save draft to localStorage
+  useEffect(() => {
+    const hasContent = Boolean(
+      formData.infos.trim() || formData.name.trim() || formData.email.trim() || formData.streetOrSpot.trim()
+    );
+    const timer = window.setTimeout(() => {
+      try {
+        if (!hasContent) {
+          window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        } else {
+          window.localStorage.setItem(
+            DRAFT_STORAGE_KEY,
+            JSON.stringify({ ...formData, isAnonymous })
+          );
+        }
+      } catch {
+        // ignore quota/private mode errors
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [formData, isAnonymous]);
+
+  const handleDiscardDraft = () => {
+    setFormData({ name: "", email: "", streetOrSpot: "", infos: "" });
+    setShowSpotField(false);
+    setGpsCoords(null);
+    setIsAnonymous(false);
+    setDraftRestored(false);
+    try {
+      window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   const todayFormatted = new Intl.DateTimeFormat("de-DE", {
     day: "2-digit",
@@ -140,6 +214,7 @@ export default function Form({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFieldError(null);
+    setErrorField(null);
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -180,7 +255,7 @@ export default function Form({
       setFieldError(null);
       const { dataUrl, sizeKb } = await compressImageFile(file);
       setImageBase64(dataUrl);
-      setImageMeta({ name: file.name, sizeKb });
+      setImageMeta({ name: file.name || "foto.jpg", sizeKb });
     } catch {
       setFieldError("Das Foto konnte nicht verarbeitet werden.");
     }
@@ -190,6 +265,29 @@ export default function Form({
     const file = e.target.files?.[0];
     if (file) {
       void processSelectedFile(file);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void processSelectedFile(file);
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          void processSelectedFile(file);
+          break;
+        }
+      }
     }
   };
 
@@ -220,29 +318,37 @@ export default function Form({
     }
   };
 
+  const failField = (field: "infos" | "name" | "email" | "privacy", message: string) => {
+    setErrorField(field);
+    setFieldError(message);
+    const refMap = { infos: infosRef, name: nameRef, email: emailRef, privacy: privacyRef };
+    refMap[field].current?.focus();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldError(null);
+    setErrorField(null);
 
     if (formData.infos.trim().length < 10) {
-      setFieldError("Bitte beschreibe dein Anliegen in mindestens einem kurzen Satz.");
+      failField("infos", "Bitte beschreibe dein Anliegen in mindestens einem kurzen Satz.");
       return;
     }
 
     if (!isAnonymous) {
       if (!formData.name.trim()) {
-        setFieldError("Bitte gib deinen Namen an oder aktiviere rechts „Anonym senden“.");
+        failField("name", "Bitte gib deinen Namen an oder aktiviere „Lieber anonym senden“.");
         return;
       }
       const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim());
       if (!emailValid) {
-        setFieldError("Bitte gib eine gültige E-Mail-Adresse für die Rückmeldung ein.");
+        failField("email", "Bitte gib eine gültige E-Mail-Adresse für die Rückmeldung ein.");
         return;
       }
     }
 
     if (!privacyAccepted) {
-      setFieldError("Bitte bestätige kurz den Datenschutzhinweis unter den Eingabefeldern.");
+      failField("privacy", "Bitte bestätige kurz den Datenschutzhinweis unter den Eingabefeldern.");
       return;
     }
 
@@ -264,15 +370,17 @@ export default function Form({
         });
         setSubmitStatus("success");
         setIsSubmitting(false);
-      }, 500);
+        cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }, 450);
       return;
     }
 
     setIsSubmitting(true);
     setSubmitStatus("idle");
 
+    const domainPart = tenant.email.split("@")[1] || "buergerbrief-rheinerft.de";
     const senderName = isAnonymous ? "Anonymer Hinweis" : formData.name.trim();
-    const senderEmail = isAnonymous ? "anonym@buergerbrief-rheinerft.de" : formData.email.trim();
+    const senderEmail = isAnonymous ? `anonym@${domainPart}` : formData.email.trim();
     const mapLink = gpsCoords
       ? `https://www.openstreetmap.org/?mlat=${gpsCoords.lat}&mlon=${gpsCoords.lng}#map=18/${gpsCoords.lat}/${gpsCoords.lng}`
       : "Kein GPS-Pin";
@@ -317,10 +425,17 @@ export default function Form({
         });
         setSubmitStatus("success");
         setFormData({ name: "", email: "", streetOrSpot: "", infos: "" });
+        setDraftRestored(false);
         setGpsCoords(null);
         setShowSpotField(false);
         setPrivacyAccepted(false);
         handleRemoveImage();
+        try {
+          window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
+        cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } else {
         setSubmitStatus("error");
       }
@@ -332,32 +447,44 @@ export default function Form({
   };
 
   return (
-    <div id="schreib-mir" className="card-elevated rounded-3xl overflow-hidden scroll-mt-20">
+    <div
+      ref={cardRef}
+      id="schreib-mir"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragOver(true);
+      }}
+      onDragLeave={() => setIsDragOver(false)}
+      onDrop={handleDrop}
+      className={`card-elevated rounded-3xl overflow-hidden scroll-mt-20 transition-all ${
+        isDragOver ? "ring-2 ring-brand ring-offset-2" : ""
+      }`}
+    >
       {/* Warm Brand Accent Bar */}
       <div className="h-1.5 w-full bg-brand" />
 
       {/* Friendly Letterhead Header */}
-      <div className="px-4 sm:px-8 py-3.5 sm:py-4.5 border-b border-border flex items-center justify-between gap-3 bg-[#faf8f4]">
+      <div className="px-4 sm:px-6 py-3.5 border-b border-border flex items-center justify-between gap-2.5 bg-[#faf8f4]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-brand-tint text-brand flex items-center justify-center shrink-0">
             <Mail className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-ink truncate">Dein Bürgerbrief</p>
-            <p className="text-xs text-ink-muted truncate">Direkt an {tenant.recipientTitle}</p>
+            <p className="text-sm font-bold text-ink leading-tight">{tenant.brandName}</p>
+            <p className="text-xs text-ink-muted leading-tight mt-0.5">An {tenant.recipientTitle}</p>
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-semibold text-emerald-800 shrink-0">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] sm:text-xs font-semibold text-emerald-800 shrink-0">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           Vertraulich
         </span>
       </div>
 
-      <div className="p-4 sm:p-8">
+      <div className="p-4 sm:p-6">
         {submitStatus === "success" && receipt ? (
-          <div className="py-6">
-            <div className="w-14 h-14 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl flex items-center justify-center mb-4">
+          <div className="py-5">
+            <div className="w-13 h-13 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-2xl flex items-center justify-center mb-4">
               <Check className="w-7 h-7 stroke-[2.4]" />
             </div>
             <h3 className="text-2xl font-bold text-ink mb-2">
@@ -371,7 +498,7 @@ export default function Form({
                   : "Deine Nachricht ist direkt in meinem Postfach gelandet. Ich lese sie persönlich und melde mich in Kürze bei dir."}
             </p>
 
-            <div className="mt-6 rounded-2xl bg-surface/80 border border-border p-4.5 space-y-2 text-sm">
+            <div className="mt-5 rounded-2xl bg-surface/80 border border-border p-4 space-y-2 text-sm">
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <span className="text-ink-muted">Deine Vorgangsnummer</span>
                 <span className="font-mono font-semibold text-brand">{receipt.id}</span>
@@ -386,11 +513,11 @@ export default function Form({
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={handleCopyReceipt}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-border-strong bg-white hover:bg-surface text-xs font-semibold text-ink transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl border border-border-strong bg-white hover:bg-surface text-xs font-semibold text-ink transition-colors cursor-pointer"
               >
                 {receiptCopied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
                 {receiptCopied ? "Kopiert" : "Beleg kopieren"}
@@ -398,40 +525,59 @@ export default function Form({
               <button
                 type="button"
                 onClick={() => setSubmitStatus("idle")}
-                className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="px-5 min-h-[42px] rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 Weiteres Anliegen schreiben
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <input type="checkbox" name="botcheck" className="hidden" style={{ display: "none" }} tabIndex={-1} />
 
-            {/* 1. Topic chips (swipe on phone) */}
-            <div className="space-y-2">
+            {draftRestored && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface border border-border text-xs text-ink-soft">
+                <span>Dein gespeicherter Entwurf wurde wiederhergestellt.</span>
+                <button
+                  type="button"
+                  onClick={handleDiscardDraft}
+                  className="font-semibold text-brand hover:underline shrink-0 cursor-pointer"
+                >
+                  Verwerfen
+                </button>
+              </div>
+            )}
+
+            {/* 1. Topic chips (swipe on phone with right-edge hint, compact on desktop) */}
+            <div className="space-y-1.5">
               <p className="text-sm font-bold text-ink">Worum geht es?</p>
-              <div className="flex gap-2 overflow-x-auto sm:flex-wrap no-scrollbar snap-x -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
-                {TOPIC_CATEGORIES.map((topic) => {
-                  const Icon = TOPIC_ICONS[topic.id];
-                  const active = selectedTopic === topic.label;
-                  return (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onSelectTopic(active ? "" : topic.label)}
-                      className={`snap-start shrink-0 inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full border text-sm font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? "bg-brand text-white border-brand"
-                          : "bg-white text-ink-soft border-border-strong hover:border-brand hover:text-brand"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      {topic.shortLabel}
-                    </button>
-                  );
-                })}
+              <div className="relative">
+                <div className="flex gap-2 overflow-x-auto sm:flex-wrap no-scrollbar snap-x -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+                  {TOPIC_CATEGORIES.map((topic) => {
+                    const Icon = TOPIC_ICONS[topic.id];
+                    const active = selectedTopic === topic.label;
+                    return (
+                      <button
+                        key={topic.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => onSelectTopic(active ? "" : topic.label)}
+                        className={`snap-start shrink-0 inline-flex items-center gap-1.5 min-h-[42px] sm:min-h-[36px] px-3 rounded-full border text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? "bg-brand text-white border-brand"
+                            : "bg-white text-ink-soft border-border-strong hover:border-brand hover:text-brand"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        {topic.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="sm:hidden pointer-events-none absolute top-0 right-0 bottom-1 w-8 bg-gradient-to-l from-white to-transparent"
+                />
               </div>
               {activeTopicObj && (
                 <p className="text-xs text-ink-soft bg-brand-tint rounded-lg px-3 py-1.5">
@@ -440,49 +586,52 @@ export default function Form({
               )}
             </div>
 
-            {/* 2. Message */}
-            <div className="space-y-1.5">
+            {/* 2. Message (16px on mobile to prevent iOS Safari auto-zoom, supports Ctrl+V screenshot paste) */}
+            <div className="space-y-1">
               <label htmlFor="infos" className="block text-sm font-bold text-ink">
                 Was liegt dir auf dem Herzen?
               </label>
               <textarea
+                ref={infosRef}
                 id="infos"
                 name="infos"
-                rows={4}
+                rows={3}
                 value={formData.infos}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 rounded-xl border border-border-strong focus:border-brand bg-[#fcfbf9] focus:bg-white outline-none transition-colors resize-none text-[15px] text-ink leading-relaxed placeholder:text-ink-muted/75"
+                onPaste={handlePaste}
+                aria-invalid={errorField === "infos"}
+                className={`w-full px-3.5 py-2.5 rounded-xl border bg-[#fcfbf9] focus:bg-white outline-none transition-colors resize-y min-h-[88px] max-h-[240px] text-base sm:text-[15px] text-ink leading-relaxed placeholder:text-ink-muted/75 ${
+                  errorField === "infos"
+                    ? "border-red-500 ring-2 ring-red-100"
+                    : "border-border-strong focus:border-brand"
+                }`}
                 placeholder={dynamicPlaceholder}
                 required
               />
             </div>
 
-            {/* Location select */}
-            <div className="space-y-1.5">
+            {/* 3. Location select (clean native single arrow, 16px on mobile) */}
+            <div className="space-y-1">
               <label htmlFor="kommune-select" className="block text-xs font-semibold text-ink-soft">
                 {tenant.locationsLabel} <span className="font-normal text-ink-muted">(freiwillig)</span>
               </label>
-              <div className="relative">
-                <select
-                  id="kommune-select"
-                  value={selectedKommune}
-                  onChange={(e) => onSelectKommune(e.target.value)}
-                  style={{ WebkitAppearance: "none", MozAppearance: "none", appearance: "none" }}
-                  className="w-full appearance-none pl-3.5 pr-9 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none transition-colors cursor-pointer"
-                >
-                  <option value="">Alle Orte / Allgemein</option>
-                  {tenant.locations.map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-ink-muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
-              </div>
+              <select
+                id="kommune-select"
+                value={selectedKommune}
+                onChange={(e) => onSelectKommune(e.target.value)}
+                className="w-full px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border border-border-strong focus:border-brand bg-white text-base sm:text-sm text-ink outline-none transition-colors cursor-pointer"
+              >
+                <option value="">Alle Orte / Allgemein</option>
+                {tenant.locations.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {loc}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {/* 3. Friendly Optional Add-ons (Photo & Street/GPS) */}
-            <div className="space-y-3">
+            {/* 4. Optional Add-ons (Photo + Street/GPS) */}
+            <div className="space-y-2.5">
               <input
                 type="file"
                 accept="image/*"
@@ -497,10 +646,10 @@ export default function Form({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-3.5 py-3 min-h-[44px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
                     >
                       <Camera className="w-4 h-4 text-brand" />
-                      Foto vom Handy anhängen
+                      <span>Foto anhängen</span>
                     </button>
                   )}
 
@@ -508,10 +657,10 @@ export default function Form({
                     <button
                       type="button"
                       onClick={() => setShowSpotField(true)}
-                      className="inline-flex items-center gap-2 px-3.5 py-3 min-h-[44px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
                     >
                       <MapPin className="w-4 h-4 text-brand" />
-                      Straße oder Standort angeben
+                      <span>Straße / Standort angeben</span>
                     </button>
                   )}
                 </div>
@@ -522,17 +671,19 @@ export default function Form({
                   <input
                     type="text"
                     name="streetOrSpot"
+                    aria-label="Straße, Kreuzung oder Haltestelle"
+                    autoComplete="street-address"
                     value={formData.streetOrSpot}
                     onChange={handleInputChange}
                     placeholder="Straße, Kreuzung oder Haltestelle …"
-                    className="flex-1 px-3.5 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none"
+                    className="flex-1 px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border border-border-strong focus:border-brand bg-white text-base sm:text-sm text-ink outline-none"
                   />
                   <div className="flex gap-1.5">
                     <button
                       type="button"
                       onClick={handleDetectLocation}
                       disabled={isLocating}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                      className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                         gpsCoords
                           ? "bg-emerald-50 border-emerald-300 text-emerald-800"
                           : "bg-surface hover:bg-border/60 border-border-strong text-ink"
@@ -553,7 +704,7 @@ export default function Form({
                         setGpsCoords(null);
                         setFormData((prev) => ({ ...prev, streetOrSpot: "" }));
                       }}
-                      className="p-2.5 rounded-xl border border-border text-ink-muted hover:text-ink cursor-pointer"
+                      className="min-w-[44px] sm:min-w-[40px] flex items-center justify-center rounded-xl border border-border text-ink-muted hover:text-ink cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -562,12 +713,12 @@ export default function Form({
               )}
 
               {imageBase64 && (
-                <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-border bg-surface/60">
+                <div className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-border bg-surface/60">
                   <div className="flex items-center gap-3 min-w-0">
                     <img
                       src={imageBase64}
                       alt="Vorschau"
-                      className="w-12 h-12 rounded-lg object-cover border border-border bg-white shrink-0"
+                      className="w-11 h-11 rounded-lg object-cover border border-border bg-white shrink-0"
                     />
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-ink truncate">{imageMeta?.name || "Foto"}</p>
@@ -580,7 +731,7 @@ export default function Form({
                     type="button"
                     onClick={handleRemoveImage}
                     aria-label="Foto entfernen"
-                    className="p-1.5 text-ink-muted hover:text-red-600 rounded-lg cursor-pointer"
+                    className="p-2 text-ink-muted hover:text-red-600 rounded-lg cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -588,11 +739,11 @@ export default function Form({
               )}
             </div>
 
-            {/* 4. Sender Details + Clear Anonymous Option */}
-            <div className="pt-4 border-t border-border space-y-3">
-              <div className="flex items-center justify-between gap-2">
+            {/* 5. Sender Details + Single-Line Anonymous Toggle */}
+            <div className="pt-3.5 border-t border-border space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-ink-soft">
-                  {isAnonymous ? "Anonyme Meldung aktiv" : "Wohin darf die Antwort gehen?"}
+                  {isAnonymous ? "Anonyme Meldung aktiv" : "Antwort-Kontakt"}
                 </span>
                 <button
                   type="button"
@@ -601,12 +752,13 @@ export default function Form({
                   onClick={() => {
                     setIsAnonymous(!isAnonymous);
                     setFieldError(null);
+                    setErrorField(null);
                   }}
-                  className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft hover:text-ink cursor-pointer"
+                  className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft hover:text-ink cursor-pointer whitespace-nowrap min-h-[36px]"
                 >
                   <span>Lieber anonym senden</span>
                   <span
-                    className={`w-8 h-4.5 rounded-full transition-colors flex items-center px-0.5 ${
+                    className={`w-8 h-4.5 rounded-full transition-colors flex items-center px-0.5 shrink-0 ${
                       isAnonymous ? "bg-brand justify-end" : "bg-stone-300 justify-start"
                     }`}
                   >
@@ -616,30 +768,43 @@ export default function Form({
               </div>
 
               {!isAnonymous ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
+                    ref={nameRef}
                     type="text"
                     id="name"
                     name="name"
                     aria-label="Dein Name"
+                    aria-invalid={errorField === "name"}
                     autoComplete="name"
                     value={formData.name}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none placeholder:text-ink-muted/75"
+                    className={`w-full px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border bg-white text-base sm:text-sm text-ink outline-none placeholder:text-ink-muted/75 ${
+                      errorField === "name"
+                        ? "border-red-500 ring-2 ring-red-100"
+                        : "border-border-strong focus:border-brand"
+                    }`}
                     placeholder="Dein Vor- oder Nachname"
                   />
                   <input
+                    ref={emailRef}
                     type="email"
                     inputMode="email"
                     autoCapitalize="none"
                     autoCorrect="off"
+                    spellCheck={false}
                     id="email"
                     name="email"
                     aria-label="Deine E-Mail-Adresse"
+                    aria-invalid={errorField === "email"}
                     autoComplete="email"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 min-h-[44px] rounded-xl border border-border-strong focus:border-brand bg-white text-sm text-ink outline-none placeholder:text-ink-muted/75"
+                    className={`w-full px-3.5 min-h-[44px] sm:min-h-[40px] rounded-xl border bg-white text-base sm:text-sm text-ink outline-none placeholder:text-ink-muted/75 ${
+                      errorField === "email"
+                        ? "border-red-500 ring-2 ring-red-100"
+                        : "border-border-strong focus:border-brand"
+                    }`}
                     placeholder="Deine E-Mail-Adresse"
                   />
                 </div>
@@ -651,18 +816,24 @@ export default function Form({
               )}
             </div>
 
-            {/* 5. Privacy & Warm Submit */}
-            <label className="flex items-start gap-2.5 cursor-pointer select-none pt-0.5">
+            {/* 6. Privacy & Submit */}
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
               <input
+                ref={privacyRef}
                 type="checkbox"
                 checked={privacyAccepted}
                 onChange={(e) => {
                   setPrivacyAccepted(e.target.checked);
                   setFieldError(null);
+                  setErrorField(null);
                 }}
                 className="mt-0.5 w-5 h-5 rounded border-border-strong accent-[var(--color-brand)] cursor-pointer shrink-0"
               />
-              <span className="text-xs text-ink-muted leading-relaxed">
+              <span
+                className={`text-xs leading-relaxed ${
+                  errorField === "privacy" ? "text-red-700 font-medium" : "text-ink-muted"
+                }`}
+              >
                 Ich bin einverstanden, dass meine Nachricht zur persönlichen Bearbeitung gemäß{" "}
                 <button
                   type="button"
@@ -704,11 +875,11 @@ export default function Form({
               </div>
             )}
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full flex items-center justify-center gap-2.5 px-6 py-4 text-[15px] font-bold rounded-xl text-white bg-brand hover:bg-brand-dark shadow-md shadow-brand/15 transition-all disabled:opacity-60 cursor-pointer active:scale-[0.99]"
+                className="w-full flex items-center justify-center gap-2.5 px-6 min-h-[48px] text-[15px] font-bold rounded-xl text-white bg-brand hover:bg-brand-dark shadow-md shadow-brand/15 transition-all disabled:opacity-60 cursor-pointer active:scale-[0.99]"
               >
                 {isSubmitting ? (
                   <>
@@ -718,12 +889,12 @@ export default function Form({
                 ) : (
                   <>
                     {tenant.isDemo ? "Nachricht in der Vorschau testen" : "Nachricht jetzt absenden"}
-                    <Send className="w-4.5 h-4.5" />
+                    <Send className="w-4 h-4" />
                   </>
                 )}
               </button>
 
-              <p className="text-center text-[11.5px] text-ink-muted">
+              <p className="text-center text-[11px] text-ink-muted">
                 Kostenlos, unverbindlich &amp; garantiert kein Werbe-Newsletter.
               </p>
             </div>

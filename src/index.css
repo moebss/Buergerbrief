@@ -8,11 +8,7 @@
   --color-brand: #c40c61;
   --color-brand-dark: #9e084d;
 
-  /* Kompatibilitäts-Aliase für bestehende Modals */
-  --color-rek-magenta: var(--color-brand);
-  --color-rek-magenta-dark: var(--color-brand-dark);
-
-  /* Warme, einladende Oberflächen statt sterilem Klinik-Weiß */
+  /* Warme, einladende Oberflächen */
   --color-paper: #fbfaf7;
   --color-surface: #f3f0ea;
   --color-border: #e5e0d6;
@@ -50,13 +46,6 @@
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
-
-  select {
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-    background-image: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -72,23 +61,6 @@
   }
 }
 
-/* Sanfter, warmer Hintergrund-Verlauf im Hero – wirkt einladend & passt sich jeder Parteifarbe an */
-.hero-warm-backdrop {
-  background:
-    radial-gradient(
-      900px circle at 12% 10%,
-      color-mix(in srgb, var(--color-brand) 8%, transparent) 0%,
-      transparent 65%
-    ),
-    radial-gradient(
-      800px circle at 88% 20%,
-      rgba(245, 195, 110, 0.12) 0%,
-      transparent 60%
-    ),
-    linear-gradient(180deg, #f8f5ef 0%, #fbfaf7 100%);
-}
-
-/* Dynamische sanfte Marken-Tönung für freundliche Icon-Badges */
 .bg-brand-tint {
   background-color: color-mix(in srgb, var(--color-brand) 9%, #ffffff);
 }
@@ -97,13 +69,28 @@
   border-color: color-mix(in srgb, var(--color-brand) 24%, transparent);
 }
 
-/* Einladende Briefbogen-Karte mit warmer Tiefe */
 .card-elevated {
   background: #ffffff;
   border: 1px solid var(--color-border);
   box-shadow:
     0 2px 6px rgba(22, 24, 31, 0.03),
     0 28px 60px -18px rgba(10, 14, 22, 0.35);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* iOS Safari: keine Auto-Zoom-Falle bei Eingabefeldern */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* rheindorf.digital Footer-Badge */
@@ -155,14 +142,4 @@
   width: 4px;
   background: #e11d48;
   flex-shrink: 0;
-}
-
-.no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-
-/* iOS Safari: keine Auto-Zoom-Falle bei Eingabefeldern (unlayered, schlägt Utility-Klassen) */
-@media (max-width: 639px) {
-  input, select, textarea {
-    font-size: 16px !important;
-  }
 }
