@@ -17,6 +17,8 @@ import {
   FileText,
   Link2,
   CheckCircle2,
+  Printer,
+  FileDown,
 } from "lucide-react";
 import {
   TENANT_PRESETS,
@@ -25,6 +27,7 @@ import {
   type RekKommune,
 } from "../constants/rek";
 import { generateQrSvgMarkup } from "../utils/qr";
+import { downloadDinA6FlyerSvg, printDinA6FlyerPdf } from "../utils/flyerExport";
 
 export type ShowcaseTab = "design" | "inbox" | "qr";
 
@@ -255,6 +258,27 @@ export default function FraktionsShowcase({
       setCopiedMotionId(item.id);
       window.setTimeout(() => setCopiedMotionId(null), 2400);
     });
+  };
+
+  const getFlyerExportOptions = () => ({
+    brandName: activeTenant.brandName,
+    regionLabel: activeTenant.regionLabel,
+    recipientTitle: activeTenant.recipientTitle,
+    responseSla: activeTenant.responseSla,
+    codePrefix: activeTenant.codePrefix,
+    email: activeTenant.email,
+    city: demoCity,
+    url: flyerUrl,
+    primaryColor: activeTenant.colors.primary,
+    primaryDark: activeTenant.colors.primaryDark,
+  });
+
+  const handlePrintFlyerPdf = () => {
+    printDinA6FlyerPdf(getFlyerExportOptions());
+  };
+
+  const handleDownloadFlyerSvg = () => {
+    downloadDinA6FlyerSvg(getFlyerExportOptions());
   };
 
   const handleDownloadQrSvg = () => {
@@ -904,23 +928,42 @@ export default function FraktionsShowcase({
                         {flyerUrl}
                       </div>
 
-                      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={handleDownloadQrSvg}
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          QR-Code als SVG laden
-                        </button>
-                        <div className="grid grid-cols-2 sm:flex gap-2">
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={handlePrintFlyerPdf}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5 shrink-0" />
+                            Flyer drucken / PDF (A6)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDownloadFlyerSvg}
+                            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <FileDown className="w-3.5 h-3.5 shrink-0" />
+                            Flyer als SVG laden (A6)
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+                          <button
+                            type="button"
+                            onClick={handleDownloadQrSvg}
+                            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">Nur QR</span>
+                          </button>
                           <button
                             type="button"
                             onClick={handleCopyCampaignUrl}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-xs font-medium text-ink cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
                           >
-                            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                            {copiedLink ? "Kopiert" : "Link kopieren"}
+                            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
+                            <span className="truncate">{copiedLink ? "Kopiert" : "Link"}</span>
                           </button>
                           <button
                             type="button"
@@ -928,10 +971,10 @@ export default function FraktionsShowcase({
                               onTestKommuneLink(demoCity);
                               onCloseModal();
                             }}
-                            className="inline-flex items-center justify-center gap-1 px-3 min-h-[42px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-ink text-white text-xs font-medium cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
                           >
-                            Live testen
-                            <ArrowUpRight className="w-3.5 h-3.5" />
+                            <span className="truncate">Testen</span>
+                            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                           </button>
                         </div>
                       </div>
