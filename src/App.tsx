@@ -183,25 +183,25 @@ export default function App() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
             <button
               type="button"
               onClick={() => handleOpenFraktionsModal("design")}
-              className="py-1.5 text-stone-300 hover:text-white transition-colors cursor-pointer"
+              className="min-h-[40px] inline-flex items-center text-stone-300 hover:text-white transition-colors cursor-pointer"
             >
               Für Fraktionen &amp; Verbände
             </button>
             <button
               type="button"
               onClick={() => setActiveModal("impressum")}
-              className="py-1.5 hover:text-white transition-colors cursor-pointer"
+              className="min-h-[40px] inline-flex items-center hover:text-white transition-colors cursor-pointer"
             >
               Impressum
             </button>
             <button
               type="button"
               onClick={() => setActiveModal("datenschutz")}
-              className="py-1.5 hover:text-white transition-colors cursor-pointer"
+              className="min-h-[40px] inline-flex items-center hover:text-white transition-colors cursor-pointer"
             >
               Datenschutz
             </button>

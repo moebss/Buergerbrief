@@ -97,13 +97,13 @@ export default function Navbar({ tenant, onOpenWhiteLabelModal }: NavbarProps) {
       </div>
 
       {isMobileMenuOpen && (
-        <div className="lg:hidden bg-paper border-b border-border px-5 py-4 space-y-1 shadow-lg">
+        <div className="lg:hidden bg-paper border-b border-border px-5 py-3 space-y-0.5 shadow-lg">
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="block py-2.5 text-[15px] font-medium text-ink hover:text-brand"
+              className="flex items-center min-h-[44px] text-[15px] font-medium text-ink hover:text-brand"
             >
               {link.name}
             </a>
@@ -114,7 +114,7 @@ export default function Navbar({ tenant, onOpenWhiteLabelModal }: NavbarProps) {
               setIsMobileMenuOpen(false);
               onOpenWhiteLabelModal();
             }}
-            className="block w-full text-left py-2.5 text-sm font-semibold text-brand"
+            className="flex items-center w-full text-left min-h-[44px] text-[15px] font-semibold text-brand"
           >
             Für Fraktionen &amp; Live-Vorschau
           </button>

@@ -195,19 +195,19 @@ export default function Contact({ tenant }: ContactProps) {
                       ? "Ich freue mich auf deine Nachricht – Alexander"
                       : `Herzliche Grüße – ${tenant.recipientTitle}`}
                   </p>
-                  <div className="flex items-center gap-2 mt-1">
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     <a
                       href={`mailto:${tenant.email}`}
-                      className="text-xs sm:text-sm font-semibold text-brand hover:underline break-all"
+                      className="inline-flex items-center min-h-[36px] text-xs sm:text-sm font-semibold text-brand hover:underline break-all"
                     >
                       {tenant.email}
                     </a>
                     <button
                       type="button"
                       onClick={handleCopyEmail}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface border border-border text-[11px] font-medium text-ink-soft hover:text-ink cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg bg-surface border border-border text-xs font-medium text-ink-soft hover:text-ink cursor-pointer"
                     >
-                      {copied ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
+                      {copied ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
                       {copied ? "Kopiert" : "Kopieren"}
                     </button>
                   </div>

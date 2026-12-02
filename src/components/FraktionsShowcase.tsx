@@ -431,34 +431,40 @@ export default function FraktionsShowcase({
         >
           <div className="absolute inset-0 bg-ink/55 backdrop-blur-xs" onClick={onCloseModal} />
 
-          <div className="relative bg-white w-full max-w-4xl max-h-[92dvh] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
+          <div className="relative bg-white w-full max-w-4xl h-[95dvh] sm:h-auto sm:max-h-[92dvh] rounded-t-2xl sm:rounded-2xl shadow-2xl border border-border flex flex-col overflow-hidden">
             <div className="h-1 bg-brand shrink-0" />
+            <div className="sm:hidden flex justify-center pt-2 bg-paper shrink-0">
+              <span className="w-10 h-1 rounded-full bg-border-strong" aria-hidden="true" />
+            </div>
 
             {/* Modal Header */}
-            <div className="px-5 sm:px-6 pt-4 pb-3 bg-paper border-b border-border shrink-0 space-y-3">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold text-brand">White-Label-System · rheindorf.digital</p>
-                  <h2 id="fraktions-modal-title" className="text-lg sm:text-xl font-bold text-ink mt-0.5">
-                    Digitaler Bürgerbrief für Fraktionen &amp; Verbände
+            <div className="px-4 sm:px-6 pt-2 sm:pt-4 pb-2.5 sm:pb-3 bg-paper border-b border-border shrink-0 space-y-2.5 sm:space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] sm:text-xs font-semibold text-brand truncate">
+                    White-Label-System · rheindorf.digital
+                  </p>
+                  <h2 id="fraktions-modal-title" className="text-base sm:text-xl font-bold text-ink mt-0.5 truncate">
+                    <span className="sm:hidden">Für Fraktionen &amp; Verbände</span>
+                    <span className="hidden sm:inline">Digitaler Bürgerbrief für Fraktionen &amp; Verbände</span>
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={onCloseModal}
                   aria-label="Schließen"
-                  className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink rounded-xl hover:bg-surface cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center text-ink-muted hover:text-ink rounded-xl hover:bg-surface cursor-pointer shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* 3 Tabs */}
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist">
+              {/* 3 Tabs (3-col segmented control on mobile = zero clipping, pill tabs on desktop) */}
+              <div className="grid grid-cols-3 sm:flex gap-1.5" role="tablist">
                 {[
-                  { id: "design" as const, label: "Live-Design & Pitch-Link", icon: SlidersHorizontal },
-                  { id: "inbox" as const, label: "Fraktions-Posteingang", icon: Inbox },
-                  { id: "qr" as const, label: "Flyer-QR & Pakete", icon: QrCode },
+                  { id: "design" as const, shortLabel: "Design", label: "Live-Design & Pitch-Link", icon: SlidersHorizontal },
+                  { id: "inbox" as const, shortLabel: "Posteingang", label: "Fraktions-Posteingang", icon: Inbox },
+                  { id: "qr" as const, shortLabel: "Flyer & QR", label: "Flyer-QR & Pakete", icon: QrCode },
                 ].map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (
@@ -468,14 +474,15 @@ export default function FraktionsShowcase({
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
+                      className={`inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[36px] px-2 sm:px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition-colors cursor-pointer ${
                         isActive
                           ? "bg-ink text-white border-ink shadow-xs"
                           : "bg-white hover:bg-surface text-ink-soft border-border"
                       }`}
                     >
-                      <tab.icon className="w-3.5 h-3.5" />
-                      {tab.label}
+                      <tab.icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="sm:hidden truncate">{tab.shortLabel}</span>
+                      <span className="hidden sm:inline">{tab.label}</span>
                     </button>
                   );
                 })}
@@ -483,13 +490,13 @@ export default function FraktionsShowcase({
             </div>
 
             {/* Modal Body */}
-            <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-sm text-ink-soft leading-relaxed">
+            <div className="flex-1 p-4 sm:p-6 overflow-y-auto overscroll-contain space-y-4 sm:space-y-5 text-sm text-ink-soft leading-relaxed">
               {/* TAB 1: LIVE-DESIGN & PITCH-LINK */}
               {activeTab === "design" && (
-                <>
-                  <div className="space-y-2.5">
+                <div role="tabpanel" className="space-y-4 sm:space-y-5">
+                  <div className="space-y-2">
                     <p className="text-xs font-semibold text-ink">1. Farb- &amp; Fraktions-Design live testen:</p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
                       {TENANT_PRESETS.map((preset) => {
                         const active = activeTenant.id === preset.id && !customName && !customRegion;
                         return (
@@ -501,7 +508,7 @@ export default function FraktionsShowcase({
                               setCustomRegion("");
                               onSelectTenant(preset);
                             }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 min-h-[42px] sm:min-h-[36px] px-3 py-2 rounded-xl sm:rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                               active
                                 ? "bg-ink text-white border-ink font-semibold"
                                 : "bg-surface/70 hover:bg-surface border-border text-ink-soft"
@@ -511,7 +518,7 @@ export default function FraktionsShowcase({
                               className="w-2 h-2 rounded-full shrink-0"
                               style={{ backgroundColor: preset.colors.primary }}
                             />
-                            {preset.shortTag}
+                            <span className="truncate">{preset.shortTag}</span>
                           </button>
                         );
                       })}
@@ -545,8 +552,8 @@ export default function FraktionsShowcase({
                           setCustomName(val);
                           applyLiveCustomization(val, customRegion, customHex);
                         }}
-                        placeholder="Fraktionsname (z. B. CDU-Fraktion Brühl)"
-                        className="sm:col-span-6 px-3 py-2 rounded-lg bg-white border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
+                        placeholder="z. B. CDU-Fraktion Brühl"
+                        className="sm:col-span-6 px-3 min-h-[44px] sm:min-h-0 py-2 rounded-lg bg-white border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
                       />
                       <input
                         type="text"
@@ -557,9 +564,9 @@ export default function FraktionsShowcase({
                           applyLiveCustomization(customName, val, customHex);
                         }}
                         placeholder="Stadt / Kreis (z. B. Brühl)"
-                        className="sm:col-span-4 px-3 py-2 rounded-lg bg-white border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
+                        className="sm:col-span-4 px-3 min-h-[44px] sm:min-h-0 py-2 rounded-lg bg-white border border-border-strong text-base sm:text-xs text-ink outline-none focus:border-brand"
                       />
-                      <div className="sm:col-span-2 flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-border-strong">
+                      <label className="sm:col-span-2 flex items-center gap-2 px-3 sm:px-2.5 min-h-[44px] sm:min-h-0 py-1.5 rounded-lg bg-white border border-border-strong cursor-pointer">
                         <input
                           type="color"
                           aria-label="Markenfarbe wählen"
@@ -569,20 +576,20 @@ export default function FraktionsShowcase({
                             setCustomHex(hex);
                             applyLiveCustomization(customName, customRegion, hex);
                           }}
-                          className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
+                          className="w-7 h-7 sm:w-6 sm:h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
                         />
-                        <span className="font-mono text-[11px] text-ink-muted uppercase truncate">{customHex}</span>
-                      </div>
+                        <span className="font-mono text-xs sm:text-[11px] text-ink-muted uppercase truncate">{customHex}</span>
+                      </label>
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                      <div className="flex-1 px-3 py-2 rounded-lg bg-white border border-border font-mono text-xs text-ink truncate">
+                      <div className="flex-1 px-3 py-2.5 sm:py-2 rounded-lg bg-white border border-border font-mono text-xs text-ink truncate">
                         {pitchUrl}
                       </div>
                       <button
                         type="button"
                         onClick={handleCopyPitchUrl}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-0 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold shrink-0 transition-colors cursor-pointer"
                       >
                         {copiedPitchLink ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
                         {copiedPitchLink ? "Link kopiert!" : "Vorschau-Link kopieren"}
@@ -635,29 +642,62 @@ export default function FraktionsShowcase({
                       </p>
                     </div>
                   </div>
-                </>
+                </div>
               )}
 
               {/* TAB 2: INTERACTIVE FRAKTIONS-POSTEINGANG DEMO */}
               {activeTab === "inbox" && (
-                <div className="space-y-4">
+                <div role="tabpanel" className="space-y-3.5 sm:space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-semibold text-ink">
                         So kommen Bürgerbriefe im Postfach von {activeTenant.recipientTitle} an
                       </p>
                       <p className="text-xs text-ink-muted">
-                        Klicken Sie auf einen Vorgang und testen Sie die 1-Klick-Antragsvorlage für Ihren Fachausschuss.
+                        Vorgang antippen &amp; fertige Ausschuss-Antragsvorlage mit 1 Klick kopieren.
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[11px] text-ink-soft self-start sm:self-auto">
+                    <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[11px] text-ink-soft self-start sm:self-auto">
                       {activeTenant.email}
                     </span>
                   </div>
 
+                  {/* Mobile compact 3-col switcher (keeps email detail + copy button immediately above the fold!) */}
+                  <div className="grid grid-cols-3 gap-1.5 md:hidden">
+                    {demoInboxItems.map((item, idx) => {
+                      const isSelected = idx === selectedInboxIdx;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedInboxIdx(idx)}
+                          className={`flex flex-col items-start justify-center min-h-[48px] px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                            isSelected
+                              ? "bg-brand-tint border-brand/50 shadow-xs"
+                              : "bg-white border-border"
+                          }`}
+                        >
+                          <div className="flex items-center gap-1 w-full">
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                item.status === "Neu" ? "bg-emerald-500" : "bg-amber-500"
+                              }`}
+                            />
+                            <span className="font-mono text-[10px] font-semibold text-brand truncate">
+                              #{item.id.split("-").pop()}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-bold text-ink truncate w-full mt-0.5">
+                            {item.location}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
-                    {/* Left list */}
-                    <div className="md:col-span-5 space-y-2">
+                    {/* Desktop left list */}
+                    <div className="hidden md:block md:col-span-5 space-y-2">
                       {demoInboxItems.map((item, idx) => {
                         const isSelected = idx === selectedInboxIdx;
                         return (
@@ -696,9 +736,9 @@ export default function FraktionsShowcase({
                     </div>
 
                     {/* Right detail preview */}
-                    <div className="md:col-span-7 rounded-xl border border-border bg-[#faf8f4] p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    <div className="md:col-span-7 rounded-xl border border-border bg-[#faf8f4] p-3.5 sm:p-5 flex flex-col justify-between gap-3.5">
                       <div className="space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border">
                           <div>
                             <p className="font-mono text-[11px] font-semibold text-brand">
                               [{activeMail.id} · {activeMail.location}]
@@ -706,37 +746,37 @@ export default function FraktionsShowcase({
                             <h3 className="text-sm font-bold text-ink mt-0.5">{activeMail.subject}</h3>
                           </div>
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-border text-[11px] font-semibold text-ink">
-                            <Building2 className="w-3 h-3 text-brand" />
+                            <Building2 className="w-3 h-3 text-brand shrink-0" />
                             {activeMail.committee}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                          <div className="rounded-lg bg-white border border-border px-3 py-2">
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div className="rounded-lg bg-white border border-border px-3 py-2 min-w-0">
                             <span className="text-ink-muted block text-[11px]">Absender</span>
-                            <span className="font-medium text-ink">{activeMail.sender}</span>
+                            <span className="font-medium text-ink block truncate">{activeMail.sender}</span>
                           </div>
-                          <div className="rounded-lg bg-white border border-border px-3 py-2">
+                          <div className="rounded-lg bg-white border border-border px-3 py-2 min-w-0">
                             <span className="text-ink-muted block text-[11px]">Themenfeld</span>
-                            <span className="font-medium text-ink">{activeMail.topic}</span>
+                            <span className="font-medium text-ink block truncate">{activeMail.topic}</span>
                           </div>
                         </div>
 
-                        <div className="rounded-lg bg-white border border-border p-3.5 text-xs text-ink-soft leading-relaxed">
+                        <div className="rounded-lg bg-white border border-border p-3 sm:p-3.5 text-xs text-ink-soft leading-relaxed">
                           {activeMail.body}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                           {activeMail.hasPhoto && (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-border text-ink-soft">
-                              <Paperclip className="w-3 h-3 text-brand" />
-                              foto-vor-ort.jpg (komprimiert, 185 KB)
+                              <Paperclip className="w-3 h-3 text-brand shrink-0" />
+                              foto-vor-ort.jpg (185 KB)
                             </span>
                           )}
                           {activeMail.hasGps && (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-border text-ink-soft">
-                              <MapPin className="w-3 h-3 text-brand" />
-                              OpenStreetMap-Standortpin enthalten
+                              <MapPin className="w-3 h-3 text-brand shrink-0" />
+                              GPS-Pin enthalten
                             </span>
                           )}
                         </div>
@@ -744,13 +784,13 @@ export default function FraktionsShowcase({
 
                       {/* 1-Click Committee Motion Copy */}
                       <div className="pt-3 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <p className="text-[11px] text-ink-muted">
+                        <p className="text-[11px] text-ink-muted hidden sm:block">
                           Direkt weiterverarbeiten für die nächste Ausschusssitzung:
                         </p>
                         <button
                           type="button"
                           onClick={() => handleCopyMotion(activeMail)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
                         >
                           {copiedMotionId === activeMail.id ? (
                             <>
@@ -772,11 +812,11 @@ export default function FraktionsShowcase({
 
               {/* TAB 3: LIVE FLYER-MOCKUP, QR-DOWNLOAD & TRANSPARENTE PAKETE */}
               {activeTab === "qr" && (
-                <div className="space-y-6">
+                <div role="tabpanel" className="space-y-5 sm:space-y-6">
                   {/* Live DIN-A6 Flyer Mockup + SVG QR Generator */}
-                  <div className="rounded-xl border border-border bg-surface/60 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                  <div className="rounded-xl border border-border bg-surface/60 p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-center">
                     {/* Left: Tactile DIN-A6 Wahlkreis-Flyer Mockup with real scannable QR */}
-                    <div className="md:col-span-5 flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-stone-200/75 via-stone-100 to-stone-200/50 border border-border/80 p-4">
+                    <div className="md:col-span-5 flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-stone-200/75 via-stone-100 to-stone-200/50 border border-border/80 p-3 sm:p-4">
                       <div className="w-full max-w-[272px] rounded-xl bg-white shadow-[0_18px_38px_-14px_rgba(20,22,27,0.3)] border border-stone-200 overflow-hidden">
                         {/* Flyer Brand Header */}
                         <div
@@ -849,7 +889,7 @@ export default function FraktionsShowcase({
                             key={city}
                             type="button"
                             onClick={() => setDemoCity(city)}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                            className={`min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                               demoCity === city
                                 ? "bg-brand text-white border-brand"
                                 : "bg-white hover:bg-surface text-ink-soft border-border"
@@ -860,38 +900,40 @@ export default function FraktionsShowcase({
                         ))}
                       </div>
 
-                      <div className="px-3 py-2 rounded-lg bg-white border border-border font-mono text-xs text-ink truncate">
+                      <div className="px-3 py-2.5 sm:py-2 rounded-lg bg-white border border-border font-mono text-xs text-ink truncate">
                         {flyerUrl}
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={handleDownloadQrSvg}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
                           QR-Code als SVG laden
                         </button>
-                        <button
-                          type="button"
-                          onClick={handleCopyCampaignUrl}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-surface border border-border-strong text-xs font-medium text-ink cursor-pointer"
-                        >
-                          {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
-                          {copiedLink ? "Kopiert" : "Link kopieren"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onTestKommuneLink(demoCity);
-                            onCloseModal();
-                          }}
-                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-ink text-white text-xs font-medium cursor-pointer"
-                        >
-                          Live testen
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="grid grid-cols-2 sm:flex gap-2">
+                          <button
+                            type="button"
+                            onClick={handleCopyCampaignUrl}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-xs font-medium text-ink cursor-pointer"
+                          >
+                            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700" /> : <Copy className="w-3.5 h-3.5" />}
+                            {copiedLink ? "Kopiert" : "Link kopieren"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onTestKommuneLink(demoCity);
+                              onCloseModal();
+                            }}
+                            className="inline-flex items-center justify-center gap-1 px-3 min-h-[42px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-ink text-white text-xs font-medium cursor-pointer"
+                          >
+                            Live testen
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -976,11 +1018,14 @@ export default function FraktionsShowcase({
               )}
             </div>
 
-            {/* Persistent Sticky Agency CTA Footer (never cut off at modal bottom) */}
-            <div className="bg-ink text-white px-5 sm:px-6 py-3.5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+            {/* Persistent Sticky Agency CTA Footer (compact 1-row on mobile for max reading room) */}
+            <div className="bg-ink text-white px-4 sm:px-6 py-2.5 sm:py-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-white/10 flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold">Unverbindliche Einrichtung für Ihre Fraktion anfragen</p>
-                <p className="text-[11px] sm:text-xs text-stone-400 mt-0.5">
+                <p className="text-xs sm:text-sm font-semibold truncate">
+                  <span className="sm:hidden">Für Ihre Fraktion?</span>
+                  <span className="hidden sm:inline">Unverbindliche Einrichtung für Ihre Fraktion anfragen</span>
+                </p>
+                <p className="hidden sm:block text-xs text-stone-400 mt-0.5">
                   Parteineutrale Umsetzung im Design Ihrer Fraktion inkl. eigener Domain &amp; Flyer-QR-Codes.
                 </p>
               </div>
@@ -989,7 +1034,7 @@ export default function FraktionsShowcase({
                   href={`mailto:kontakt@rheindorf.digital?subject=${encodeURIComponent(
                     `Anfrage: Digitaler Bürgerbrief für ${activeTenant.id === "rheindorf" ? "unsere Fraktion" : activeTenant.recipientTitle}`
                   )}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] sm:min-h-0 py-2 rounded-xl sm:rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors"
                 >
                   Anfrage senden
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -998,7 +1043,7 @@ export default function FraktionsShowcase({
                   href="https://rheindorf.digital"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition-colors"
+                  className="hidden sm:inline-flex items-center px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition-colors"
                 >
                   rheindorf.digital
                 </a>

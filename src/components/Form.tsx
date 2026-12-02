@@ -210,7 +210,7 @@ export default function Form({
   const activeTopicObj = TOPIC_CATEGORIES.find((t) => t.label === selectedTopic);
   const dynamicPlaceholder =
     activeTopicObj?.placeholder ||
-    "Schreib einfach frei heraus, worum es geht – z. B. welche Stelle vor Ort problematisch ist oder welche Idee du mitgeben möchtest …";
+    "Schreib einfach frei heraus, was dir vor Ort auffällt oder was besser laufen sollte …";
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFieldError(null);
@@ -548,36 +548,30 @@ export default function Form({
               </div>
             )}
 
-            {/* 1. Topic chips (swipe on phone with right-edge hint, compact on desktop) */}
+            {/* 1. Topic chips (2-col clean grid on phone so all 6 are immediately visible without clipping, wrap pills on desktop) */}
             <div className="space-y-1.5">
               <p className="text-sm font-bold text-ink">Worum geht es?</p>
-              <div className="relative">
-                <div className="flex gap-2 overflow-x-auto sm:flex-wrap no-scrollbar snap-x -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
-                  {TOPIC_CATEGORIES.map((topic) => {
-                    const Icon = TOPIC_ICONS[topic.id];
-                    const active = selectedTopic === topic.label;
-                    return (
-                      <button
-                        key={topic.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => onSelectTopic(active ? "" : topic.label)}
-                        className={`snap-start shrink-0 inline-flex items-center gap-1.5 min-h-[42px] sm:min-h-[36px] px-3 rounded-full border text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer ${
-                          active
-                            ? "bg-brand text-white border-brand"
-                            : "bg-white text-ink-soft border-border-strong hover:border-brand hover:text-brand"
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                        {topic.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="sm:hidden pointer-events-none absolute top-0 right-0 bottom-1 w-8 bg-gradient-to-l from-white to-transparent"
-                />
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
+                {TOPIC_CATEGORIES.map((topic) => {
+                  const Icon = TOPIC_ICONS[topic.id];
+                  const active = selectedTopic === topic.label;
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelectTopic(active ? "" : topic.label)}
+                      className={`inline-flex items-center justify-start sm:justify-center gap-1.5 min-h-[42px] sm:min-h-[36px] px-2.5 sm:px-3 rounded-xl sm:rounded-full border text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer text-left ${
+                        active
+                          ? "bg-brand text-white border-brand"
+                          : "bg-white text-ink-soft border-border-strong hover:border-brand hover:text-brand"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{topic.shortLabel}</span>
+                    </button>
+                  );
+                })}
               </div>
               {activeTopicObj && (
                 <p className="text-xs text-ink-soft bg-brand-tint rounded-lg px-3 py-1.5">
@@ -641,14 +635,14 @@ export default function Form({
               />
 
               {(!imageBase64 || !showSpotField) && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                   {!imageBase64 && (
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
                     >
-                      <Camera className="w-4 h-4 text-brand" />
+                      <Camera className="w-4 h-4 text-brand shrink-0" />
                       <span>Foto anhängen</span>
                     </button>
                   )}
@@ -657,10 +651,11 @@ export default function Form({
                     <button
                       type="button"
                       onClick={() => setShowSpotField(true)}
-                      className="inline-flex items-center gap-2 px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center sm:justify-start gap-2 px-3 sm:px-3.5 min-h-[44px] sm:min-h-[38px] rounded-xl border border-border-strong/80 bg-[#faf8f4] hover:bg-surface text-xs font-semibold text-ink-soft transition-colors cursor-pointer"
                     >
-                      <MapPin className="w-4 h-4 text-brand" />
-                      <span>Straße / Standort angeben</span>
+                      <MapPin className="w-4 h-4 text-brand shrink-0" />
+                      <span className="sm:hidden">Standort / Straße</span>
+                      <span className="hidden sm:inline">Straße / Standort angeben</span>
                     </button>
                   )}
                 </div>
