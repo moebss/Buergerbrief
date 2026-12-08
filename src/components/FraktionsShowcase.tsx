@@ -19,6 +19,8 @@ import {
   CheckCircle2,
   Printer,
   FileDown,
+  Smartphone,
+  Loader2,
 } from "lucide-react";
 import {
   TENANT_PRESETS,
@@ -27,7 +29,7 @@ import {
   type RekKommune,
 } from "../constants/rek";
 import { generateQrSvgMarkup } from "../utils/qr";
-import { downloadDinA6FlyerSvg, printDinA6FlyerPdf } from "../utils/flyerExport";
+import { downloadDinA6FlyerSvg, downloadInstagramStoryPng, printDinA6FlyerPdf } from "../utils/flyerExport";
 
 export type ShowcaseTab = "design" | "inbox" | "qr";
 
@@ -87,6 +89,8 @@ export default function FraktionsShowcase({
   const [copiedPitchLink, setCopiedPitchLink] = useState(false);
   const [selectedInboxIdx, setSelectedInboxIdx] = useState(0);
   const [copiedMotionId, setCopiedMotionId] = useState<string | null>(null);
+  const [previewFormat, setPreviewFormat] = useState<"flyer" | "story">("flyer");
+  const [isExportingStory, setIsExportingStory] = useState(false);
 
   useEffect(() => {
     if (isModalOpen) {
@@ -306,6 +310,16 @@ export default function FraktionsShowcase({
     void downloadDinA6FlyerSvg(getFlyerExportOptions());
   };
 
+  const handleDownloadStoryPng = async () => {
+    if (isExportingStory) return;
+    setIsExportingStory(true);
+    try {
+      await downloadInstagramStoryPng(getFlyerExportOptions());
+    } finally {
+      setIsExportingStory(false);
+    }
+  };
+
   const handleDownloadQrSvg = () => {
     const slug = `${activeTenant.codePrefix}-${demoCity}`
       .toLowerCase()
@@ -323,7 +337,7 @@ export default function FraktionsShowcase({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 15000);
   };
 
   return (
@@ -513,7 +527,7 @@ export default function FraktionsShowcase({
                 {[
                   { id: "design" as const, shortLabel: "Design", label: "Live-Design & Pitch-Link", icon: SlidersHorizontal },
                   { id: "inbox" as const, shortLabel: "Postfach", label: "Fraktions-Posteingang", icon: Inbox },
-                  { id: "qr" as const, shortLabel: "Flyer & QR", label: "Flyer-QR & Pakete", icon: QrCode },
+                  { id: "qr" as const, shortLabel: "Flyer & Story", label: "Flyer, Insta-Story & Pakete", icon: QrCode },
                 ].map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (
@@ -865,135 +879,290 @@ export default function FraktionsShowcase({
                 </div>
               )}
 
-              {/* TAB 3: LIVE FLYER-MOCKUP, QR-DOWNLOAD & TRANSPARENTE PAKETE */}
+              {/* TAB 3: LIVE FLYER & INSTAGRAM STORY MOCKUP, DOWNLOADS & TRANSPARENTE PAKETE */}
               {activeTab === "qr" && (
                 <div role="tabpanel" className="space-y-5 sm:space-y-6">
-                  {/* Live DIN-A6 Flyer Mockup + SVG QR Generator */}
+                  {/* Live DIN-A6 Flyer & 9:16 Instagram Story Generator */}
                   <div className="rounded-xl border border-border bg-surface/60 p-3.5 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-center">
-                    {/* Left: Tactile Editorial DIN-A6 Wahlkreis-Flyer Mockup with portrait & real scannable QR */}
+                    {/* Left: Format Switcher + Tactile Live Mockup (DIN-A6 Flyer OR 9:16 Insta-Story) */}
                     <div className="md:col-span-5 flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-stone-200/80 via-stone-100 to-stone-200/55 border border-border/80 p-3 sm:p-4">
-                      <div className="w-full max-w-[278px] rounded-xl bg-white shadow-[0_22px_42px_-16px_rgba(20,22,27,0.34)] border border-stone-200 overflow-hidden">
-                        {/* Editorial Brand Header Stage */}
-                        <div
-                          className="relative overflow-hidden px-3.5 pt-3 pb-3 text-white"
-                          style={{
-                            background:
-                              "linear-gradient(135deg, var(--color-brand) 0%, var(--color-brand-dark) 58%, #111622 100%)",
-                          }}
+                      {/* Format Toggle Pills */}
+                      <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/90 border border-border shadow-2xs w-full max-w-[278px] mb-3">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFormat("flyer")}
+                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                            previewFormat === "flyer"
+                              ? "bg-ink text-white shadow-2xs"
+                              : "text-ink-soft hover:text-ink"
+                          }`}
                         >
-                          {activeTenant.heroImageUrl && (
-                            <img
-                              src={`${import.meta.env.BASE_URL}${activeTenant.heroImageUrl}`}
-                              alt=""
-                              aria-hidden="true"
-                              className="absolute inset-0 w-full h-full object-cover opacity-22"
-                            />
-                          )}
-                          <div className="relative z-10 space-y-2">
-                            <div className="flex items-center justify-between gap-2 text-[9.5px] font-bold uppercase tracking-wider text-white/90">
-                              <span className="truncate">{activeTenant.brandName}</span>
-                              <span className="px-2 py-0.5 rounded-full bg-white/18 border border-white/30 shrink-0">
-                                {demoCity}
-                              </span>
-                            </div>
-
-                            <p className="text-[15px] font-extrabold leading-[1.15]">
-                              Wo drückt in {demoCity} der Schuh?
-                            </p>
-
-                            {/* Personal Sender Strip inside Flyer Header */}
-                            <div className="flex items-center gap-2.5 rounded-lg bg-white/12 border border-white/25 backdrop-blur-xs p-2">
-                              {activeTenant.mode !== "fraktion" && activeTenant.portraitUrl ? (
-                                <img
-                                  src={`${import.meta.env.BASE_URL}${activeTenant.portraitUrl}`}
-                                  alt={activeTenant.recipientTitle}
-                                  className="w-10 h-10 rounded-lg object-cover object-top border border-white/75 shrink-0"
-                                />
-                              ) : activeTenant.mode === "fraktion" && activeTenant.teamMembers ? (
-                                <div className="flex -space-x-2 shrink-0">
-                                  {activeTenant.teamMembers.map((m) => (
-                                    <span
-                                      key={m.initials}
-                                      className="w-6.5 h-6.5 rounded-full bg-white text-brand text-[9px] font-bold flex items-center justify-center ring-1 ring-white/50"
-                                    >
-                                      {m.initials}
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                <span className="w-9 h-9 rounded-lg bg-white text-brand text-xs font-extrabold flex items-center justify-center shrink-0">
-                                  {activeTenant.codePrefix}
-                                </span>
-                              )}
-                              <div className="min-w-0 leading-tight">
-                                <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-white/90">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                  {activeTenant.mode === "fraktion"
-                                    ? "Direkt an die Fachsprecher"
-                                    : "Ich lese persönlich"}
-                                </span>
-                                <p className="text-[11px] font-bold truncate">{activeTenant.recipientTitle}</p>
-                                <p className="text-[9px] text-white/75 truncate">{activeTenant.recipientRole}</p>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Flyer Body: Topic Pills + Scannable QR Card */}
-                        <div className="px-3.5 py-2.5 space-y-2 bg-white">
-                          <div className="grid grid-cols-3 gap-1 text-[8.5px] font-bold text-ink-soft text-center">
-                            <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
-                              Verkehr
-                            </span>
-                            <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
-                              Schule &amp; Kita
-                            </span>
-                            <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
-                              Bus &amp; Ort
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2.5 rounded-lg bg-[#faf8f4] border border-border p-2">
-                            <div className="bg-white p-1 rounded-md border border-border/80 w-[82px] h-[82px] shrink-0 flex items-center justify-center shadow-2xs">
-                              <div
-                                className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
-                                aria-label={`Scanbarer Flyer-QR-Code für ${demoCity}`}
-                                dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
-                              />
-                            </div>
-                            <div className="min-w-0 space-y-0.5 text-[9.5px] text-ink-soft leading-snug">
-                              <p className="font-bold text-ink text-[10.5px]">In 30 Sek. vom Handy:</p>
-                              <p>1. Kamera draufhalten</p>
-                              <p className="truncate">2. {demoCity} ist gewählt</p>
-                              <p>3. Foto &amp; Text absenden</p>
-                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-brand-tint text-brand text-[8.5px] font-bold">
-                                Kein Werbe-Newsletter
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Flyer Footer Strip */}
-                        <div className="px-3.5 py-2 bg-[#14161f] text-white/85 flex items-center justify-between gap-2 text-[9px]">
-                          <span className="truncate">Direkt &amp; persönlich · {activeTenant.responseSla}</span>
-                          <span className="font-mono font-bold text-white shrink-0">{activeTenant.codePrefix}</span>
-                        </div>
+                          <Printer className="w-3 h-3 shrink-0" />
+                          <span>Flyer (A6)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFormat("story")}
+                          className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                            previewFormat === "story"
+                              ? "bg-ink text-white shadow-2xs"
+                              : "text-ink-soft hover:text-ink"
+                          }`}
+                        >
+                          <Smartphone className="w-3 h-3 shrink-0" />
+                          <span>Insta-Story</span>
+                        </button>
                       </div>
 
-                      <p className="text-[11px] font-medium text-ink-muted mt-2.5 text-center">
-                        DIN-A6 Wahlkreis-Flyer · QR-Code direkt scanbar
-                      </p>
+                      {previewFormat === "flyer" ? (
+                        <>
+                          <div className="w-full max-w-[278px] rounded-xl bg-white shadow-[0_22px_42px_-16px_rgba(20,22,27,0.34)] border border-stone-200 overflow-hidden">
+                            {/* Editorial Brand Header Stage */}
+                            <div
+                              className="relative overflow-hidden px-3.5 pt-3 pb-3 text-white"
+                              style={{
+                                background:
+                                  "linear-gradient(135deg, var(--color-brand) 0%, var(--color-brand-dark) 58%, #111622 100%)",
+                              }}
+                            >
+                              {activeTenant.heroImageUrl && (
+                                <img
+                                  src={`${import.meta.env.BASE_URL}${activeTenant.heroImageUrl}`}
+                                  alt=""
+                                  aria-hidden="true"
+                                  className="absolute inset-0 w-full h-full object-cover opacity-22"
+                                />
+                              )}
+                              <div className="relative z-10 space-y-2">
+                                <div className="flex items-center justify-between gap-2 text-[9.5px] font-bold uppercase tracking-wider text-white/90">
+                                  <span className="truncate">{activeTenant.brandName}</span>
+                                  <span className="px-2 py-0.5 rounded-full bg-white/18 border border-white/30 shrink-0">
+                                    {demoCity}
+                                  </span>
+                                </div>
+
+                                <p className="text-[15px] font-extrabold leading-[1.15]">
+                                  Wo drückt in {demoCity} der Schuh?
+                                </p>
+
+                                {/* Personal Sender Strip inside Flyer Header */}
+                                <div className="flex items-center gap-2.5 rounded-lg bg-white/12 border border-white/25 backdrop-blur-xs p-2">
+                                  {activeTenant.mode !== "fraktion" && activeTenant.portraitUrl ? (
+                                    <img
+                                      src={`${import.meta.env.BASE_URL}${activeTenant.portraitUrl}`}
+                                      alt={activeTenant.recipientTitle}
+                                      className="w-10 h-10 rounded-lg object-cover object-top border border-white/75 shrink-0"
+                                    />
+                                  ) : activeTenant.mode === "fraktion" && activeTenant.teamMembers ? (
+                                    <div className="flex -space-x-2 shrink-0">
+                                      {activeTenant.teamMembers.map((m) => (
+                                        <span
+                                          key={m.initials}
+                                          className="w-6.5 h-6.5 rounded-full bg-white text-brand text-[9px] font-bold flex items-center justify-center ring-1 ring-white/50"
+                                        >
+                                          {m.initials}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    <span className="w-9 h-9 rounded-lg bg-white text-brand text-xs font-extrabold flex items-center justify-center shrink-0">
+                                      {activeTenant.codePrefix}
+                                    </span>
+                                  )}
+                                  <div className="min-w-0 leading-tight">
+                                    <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-white/90">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                      {activeTenant.mode === "fraktion"
+                                        ? "Direkt an die Fachsprecher"
+                                        : "Ich lese persönlich"}
+                                    </span>
+                                    <p className="text-[11px] font-bold truncate">{activeTenant.recipientTitle}</p>
+                                    <p className="text-[9px] text-white/75 truncate">{activeTenant.recipientRole}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Flyer Body: Topic Pills + Scannable QR Card */}
+                            <div className="px-3.5 py-2.5 space-y-2 bg-white">
+                              <div className="grid grid-cols-3 gap-1 text-[8.5px] font-bold text-ink-soft text-center">
+                                <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
+                                  Verkehr
+                                </span>
+                                <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
+                                  Schule &amp; Kita
+                                </span>
+                                <span className="px-1.5 py-1 rounded-full bg-[#faf8f4] border border-border truncate">
+                                  Bus &amp; Ort
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2.5 rounded-lg bg-[#faf8f4] border border-border p-2">
+                                <div className="bg-white p-1 rounded-md border border-border/80 w-[82px] h-[82px] shrink-0 flex items-center justify-center shadow-2xs">
+                                  <div
+                                    className="w-full h-full [&>svg]:w-full [&>svg]:h-full"
+                                    aria-label={`Scanbarer Flyer-QR-Code für ${demoCity}`}
+                                    dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
+                                  />
+                                </div>
+                                <div className="min-w-0 space-y-0.5 text-[9.5px] text-ink-soft leading-snug">
+                                  <p className="font-bold text-ink text-[10.5px]">In 30 Sek. vom Handy:</p>
+                                  <p>1. Kamera draufhalten</p>
+                                  <p className="truncate">2. {demoCity} ist gewählt</p>
+                                  <p>3. Foto &amp; Text absenden</p>
+                                  <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-brand-tint text-brand text-[8.5px] font-bold">
+                                    Kein Werbe-Newsletter
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Flyer Footer Strip */}
+                            <div className="px-3.5 py-2 bg-[#14161f] text-white/85 flex items-center justify-between gap-2 text-[9px]">
+                              <span className="truncate">Direkt &amp; persönlich · {activeTenant.responseSla}</span>
+                              <span className="font-mono font-bold text-white shrink-0">{activeTenant.codePrefix}</span>
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] font-medium text-ink-muted mt-2.5 text-center">
+                            DIN-A6 Wahlkreis-Flyer · QR-Code direkt scanbar
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          {/* Live 9:16 Smartphone-Framed Instagram Story Mockup */}
+                          <div
+                            className="relative w-full max-w-[214px] aspect-[9/16] rounded-[22px] shadow-[0_24px_48px_-16px_rgba(15,18,27,0.45)] border-[3px] border-[#181b24] overflow-hidden flex flex-col justify-between p-3.5 text-white select-none"
+                            style={{
+                              background:
+                                "linear-gradient(155deg, var(--color-brand) 0%, var(--color-brand-dark) 48%, #0d111a 100%)",
+                            }}
+                          >
+                            {activeTenant.heroImageUrl && (
+                              <img
+                                src={`${import.meta.env.BASE_URL}${activeTenant.heroImageUrl}`}
+                                alt=""
+                                aria-hidden="true"
+                                className="absolute inset-0 w-full h-full object-cover opacity-20"
+                              />
+                            )}
+
+                            {/* Top Instagram Story UI bars simulation */}
+                            <div className="relative z-10 space-y-2.5">
+                              <div className="grid grid-cols-3 gap-1 opacity-55">
+                                <span className="h-0.5 rounded-full bg-white" />
+                                <span className="h-0.5 rounded-full bg-white/45" />
+                                <span className="h-0.5 rounded-full bg-white/45" />
+                              </div>
+
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/30 text-[8px] font-bold uppercase tracking-wider">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                <span className="truncate">
+                                  {activeTenant.brandName} · {demoCity}
+                                </span>
+                              </span>
+
+                              <p className="text-[15px] font-extrabold leading-[1.12]">
+                                Wo drückt in {demoCity} der Schuh?
+                              </p>
+
+                              <p className="text-[8.5px] text-white/85 leading-snug">
+                                Kein Amtsdeutsch nötig. Schreib direkt vom Handy wie einem Nachbarn.
+                              </p>
+
+                              <div className="grid grid-cols-3 gap-1 text-[7px] font-bold text-center">
+                                <span className="py-0.5 px-1 rounded-full bg-white/12 border border-white/25 truncate">
+                                  Verkehr
+                                </span>
+                                <span className="py-0.5 px-1 rounded-full bg-white/12 border border-white/25 truncate">
+                                  Schule
+                                </span>
+                                <span className="py-0.5 px-1 rounded-full bg-white/12 border border-white/25 truncate">
+                                  Bus &amp; Ort
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Middle Sender Card + Link-Sticker Landing Card */}
+                            <div className="relative z-10 space-y-2">
+                              <div className="flex items-center gap-2 rounded-xl bg-white/13 border border-white/28 backdrop-blur-xs p-1.5">
+                                {activeTenant.mode !== "fraktion" && activeTenant.portraitUrl ? (
+                                  <img
+                                    src={`${import.meta.env.BASE_URL}${activeTenant.portraitUrl}`}
+                                    alt={activeTenant.recipientTitle}
+                                    className="w-8 h-8 rounded-lg object-cover object-top border border-white/80 shrink-0"
+                                  />
+                                ) : activeTenant.mode === "fraktion" && activeTenant.teamMembers ? (
+                                  <div className="flex -space-x-1.5 shrink-0">
+                                    {activeTenant.teamMembers.map((m) => (
+                                      <span
+                                        key={m.initials}
+                                        className="w-5.5 h-5.5 rounded-full bg-white text-brand text-[7.5px] font-bold flex items-center justify-center ring-1 ring-white/50"
+                                      >
+                                        {m.initials}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="w-8 h-8 rounded-lg bg-white text-brand text-[10px] font-extrabold flex items-center justify-center shrink-0">
+                                    {activeTenant.codePrefix}
+                                  </span>
+                                )}
+                                <div className="min-w-0 leading-tight">
+                                  <span className="block text-[7.5px] text-white/85 font-semibold truncate">
+                                    {activeTenant.mode === "fraktion"
+                                      ? "Direkt an Fachsprecher"
+                                      : "Ich lese persönlich"}
+                                  </span>
+                                  <p className="text-[9.5px] font-bold truncate">{activeTenant.recipientTitle}</p>
+                                </div>
+                              </div>
+
+                              {/* Paper Link-Sticker Landing Card */}
+                              <div className="rounded-xl bg-[#fbfaf7] text-ink overflow-hidden shadow-md">
+                                <div className="h-1 bg-brand" />
+                                <div className="p-2.5 text-center space-y-1.5">
+                                  <p className="text-[8px] font-bold text-ink-soft">
+                                    In 30 Sek. direkt vom Handy melden:
+                                  </p>
+                                  <div className="p-0.5 rounded-full border border-dashed border-brand/45">
+                                    <div className="py-1.5 px-2 rounded-full bg-brand text-white text-[8.5px] font-extrabold tracking-wide">
+                                      JETZT SCHREIBEN ↗
+                                    </div>
+                                  </div>
+                                  <p className="text-[7.5px] font-mono text-ink-muted truncate">
+                                    {activeTenant.id === "rheindorf"
+                                      ? "buergerbrief-rheinerft.de"
+                                      : activeTenant.email.split("@")[1] || "buergerbrief-vor-ort.de"}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <p className="text-center text-[7.5px] text-white/75 font-medium pb-0.5">
+                                Direkt &amp; persönlich · {activeTenant.responseSla}
+                              </p>
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] font-medium text-ink-muted mt-2.5 text-center">
+                            1080 × 1920 px · Safe-Zones für Instagram &amp; WhatsApp-Status
+                          </p>
+                        </>
+                      )}
                     </div>
 
                     {/* Right: Controls & Download */}
                     <div className="md:col-span-7 space-y-3.5">
                       <div>
                         <p className="text-sm font-bold text-ink">
-                          Wahlkreis-Flyer &amp; Ortsteil-QR-Codes für Infostand &amp; Briefkasten
+                          {previewFormat === "story"
+                            ? "Fertige Instagram-Story & WhatsApp-Status je Ortsteil"
+                            : "Wahlkreis-Flyer & Ortsteil-QR-Codes für Infostand & Briefkasten"}
                         </p>
                         <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
-                          Wählen Sie einen Ortsteil – Flyer-Mockup und QR-Code passen sich sofort an. Ideal für
-                          Hauswurfsendungen, Wahlplakate, Bürgerstammtische und Haustürgespräche.
+                          {previewFormat === "story"
+                            ? "Ortsteil wählen, Story-PNG (1080×1920) herunterladen und in Instagram einfach den Link-Sticker auf den Button setzen."
+                            : "Wählen Sie einen Ortsteil. Flyer-Vorschau, Instagram-Story und QR-Code passen sich sofort an."}
                         </p>
                       </div>
 
@@ -1018,56 +1187,116 @@ export default function FraktionsShowcase({
                         {flyerUrl}
                       </div>
 
-                      <div className="space-y-2">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={handlePrintFlyerPdf}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
-                          >
-                            <Printer className="w-3.5 h-3.5 shrink-0" />
-                            Flyer drucken / PDF (A6)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleDownloadFlyerSvg}
-                            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors cursor-pointer"
-                          >
-                            <FileDown className="w-3.5 h-3.5 shrink-0" />
-                            Flyer als SVG laden (A6)
-                          </button>
-                        </div>
+                      {previewFormat === "story" ? (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={handleDownloadStoryPng}
+                              disabled={isExportingStory}
+                              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                            >
+                              {isExportingStory ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                              ) : (
+                                <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                              Story als PNG laden (9:16)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleCopyCampaignUrl}
+                              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              {copiedLink ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                              {copiedLink ? "Sticker-Link kopiert!" : "Link für Sticker kopieren"}
+                            </button>
+                          </div>
 
-                        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
-                          <button
-                            type="button"
-                            onClick={handleDownloadQrSvg}
-                            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">Nur QR</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleCopyCampaignUrl}
-                            className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
-                          >
-                            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
-                            <span className="truncate">{copiedLink ? "Kopiert" : "Link"}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onTestKommuneLink(demoCity);
-                              onCloseModal();
-                            }}
-                            className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
-                          >
-                            <span className="truncate">Testen</span>
-                            <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-                          </button>
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-ink-muted">
+                            <span>Tipp: In Instagram den Link-Sticker direkt auf den weißen Karten-Button legen.</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onTestKommuneLink(demoCity);
+                                onCloseModal();
+                              }}
+                              className="inline-flex items-center gap-1 font-semibold text-ink hover:text-brand cursor-pointer"
+                            >
+                              Link live testen
+                              <ArrowUpRight className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={handlePrintFlyerPdf}
+                              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              <Printer className="w-3.5 h-3.5 shrink-0" />
+                              Flyer drucken / PDF (A6)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleDownloadFlyerSvg}
+                              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl sm:rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              <FileDown className="w-3.5 h-3.5 shrink-0" />
+                              Flyer als SVG laden (A6)
+                            </button>
+                          </div>
+
+                          <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+                            <button
+                              type="button"
+                              onClick={handleDownloadStoryPng}
+                              disabled={isExportingStory}
+                              className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
+                            >
+                              <Smartphone className="w-3.5 h-3.5 text-brand shrink-0" />
+                              <span className="truncate">Story-PNG</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleDownloadQrSvg}
+                              className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">Nur QR</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleCopyCampaignUrl}
+                              className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
+                            >
+                              {copiedLink ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                              <span className="truncate">{copiedLink ? "Kopiert" : "Link"}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onTestKommuneLink(demoCity);
+                                onCloseModal();
+                              }}
+                              className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] py-1.5 rounded-xl sm:rounded-lg bg-white hover:bg-surface border border-border-strong text-[11px] sm:text-xs font-medium text-ink cursor-pointer"
+                            >
+                              <span className="truncate">Testen</span>
+                              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 

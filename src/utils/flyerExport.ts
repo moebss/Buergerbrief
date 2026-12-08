@@ -262,7 +262,7 @@ export async function downloadDinA6FlyerSvg(opts: FlyerExportOptions): Promise<v
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 15000);
 }
 
 /**
@@ -651,4 +651,402 @@ export function printDinA6FlyerPdf(opts: FlyerExportOptions): void {
     });
     window.setTimeout(finish, 900);
   }
+}
+
+function loadHtmlImage(url?: string): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function drawImageCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+  alignTop = false
+): void {
+  const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const boxRatio = dw / Math.max(1, dh);
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (imgRatio > boxRatio) {
+    sw = img.naturalHeight * boxRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = img.naturalWidth / boxRatio;
+    sy = alignTop ? 0 : (img.naturalHeight - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+
+function wrapCanvasLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number
+): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth || !current) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = word;
+      if (lines.length === maxLines - 1) break;
+    }
+  }
+
+  const consumedWords = lines.join(" ").split(/\s+/).filter(Boolean).length;
+  const remaining = words.slice(consumedWords).join(" ");
+  if (remaining) {
+    let last = remaining;
+    while (last.length > 3 && ctx.measureText(last).width > maxWidth) {
+      last = `${last.slice(0, -4).trimEnd()}…`;
+    }
+    lines.push(last);
+  }
+  return lines.slice(0, maxLines);
+}
+
+/**
+ * Generates and downloads a 1080×1920 (9:16) high-resolution PNG for Instagram Stories & WhatsApp Status,
+ * respecting Instagram top/bottom UI safe zones and providing a natural Link-Sticker landing button.
+ */
+export async function downloadInstagramStoryPng(opts: FlyerExportOptions): Promise<void> {
+  if (typeof document !== "undefined" && "fonts" in document) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // fallback to system fonts
+    }
+  }
+
+  const [portraitImg, heroImg] = await Promise.all([
+    opts.mode !== "fraktion" ? loadHtmlImage(resolveAssetUrl(opts.portraitUrl)) : Promise.resolve(null),
+    loadHtmlImage(resolveAssetUrl(opts.heroImageUrl)),
+  ]);
+
+  const W = 1080;
+  const H = 1920;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const fontSans = `"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+  const fontMono = `"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+
+  // 1. Deep Atmospheric Background + Optional Photo Stage
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, opts.primaryColor);
+  bgGrad.addColorStop(0.45, opts.primaryDark);
+  bgGrad.addColorStop(1, "#0d111a");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  if (heroImg) {
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    drawImageCover(ctx, heroImg, 0, 0, W, H);
+    ctx.restore();
+
+    const vignette = ctx.createLinearGradient(0, 0, 0, H);
+    vignette.addColorStop(0, `${opts.primaryDark}cc`);
+    vignette.addColorStop(0.55, "rgba(14, 18, 28, 0.78)");
+    vignette.addColorStop(1, "rgba(13, 17, 26, 0.94)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    // Subtle dot grid texture for White-Label presets
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    for (let gx = 36; gx < W; gx += 48) {
+      for (let gy = 36; gy < H; gy += 48) {
+        ctx.beginPath();
+        ctx.arc(gx, gy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Soft brand glow top-left
+  const glow = ctx.createRadialGradient(200, 320, 20, 200, 320, 680);
+  glow.addColorStop(0, `${opts.primaryColor}66`);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  const padX = 84;
+  const contentW = W - padX * 2;
+
+  // 2. Safe Top Eyebrow Pill (y = 236, safely below Instagram avatar/progress bar)
+  const pillText = `${opts.brandName.toUpperCase()}  ·  ${opts.city.toUpperCase()}`;
+  ctx.font = `700 24px ${fontSans}`;
+  const pillW = Math.min(contentW, ctx.measureText(pillText).width + 82);
+  drawRoundedRectPath(ctx, padX, 236, pillW, 62, 31);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(padX + 32, 267, 7, 0, Math.PI * 2);
+  ctx.fillStyle = "#34d399";
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(pillText, padX + 52, 268);
+
+  // 3. Big Story Headline
+  ctx.font = `800 78px ${fontSans}`;
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "top";
+  const headlineLines = wrapCanvasLines(ctx, `Wo drückt in ${opts.city} der Schuh?`, contentW, 3);
+  let cursorY = 342;
+  for (const line of headlineLines) {
+    ctx.fillText(line, padX, cursorY);
+    cursorY += 92;
+  }
+
+  // Subheadline
+  cursorY += 18;
+  ctx.font = `500 33px ${fontSans}`;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
+  const subText =
+    opts.mode === "fraktion"
+      ? "Kein Amtsdeutsch nötig. Schreib uns direkt vom Handy, worum wir uns kümmern sollen."
+      : "Kein Amtsdeutsch nötig. Schreib mir einfach direkt vom Handy wie einem Nachbarn.";
+  const subLines = wrapCanvasLines(ctx, subText, contentW, 2);
+  for (const line of subLines) {
+    ctx.fillText(line, padX, cursorY);
+    cursorY += 46;
+  }
+
+  // 4. 3 Topic Chips Row
+  cursorY += 34;
+  const topics = ["Verkehr & Straßen", "Schule & Kita", "Bus & Ortsbild"];
+  const chipGap = 16;
+  const chipW = (contentW - chipGap * 2) / 3;
+  ctx.font = `700 24px ${fontSans}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  topics.forEach((t, idx) => {
+    const cx = padX + idx * (chipW + chipGap);
+    drawRoundedRectPath(ctx, cx, cursorY, chipW, 64, 32);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(t, cx + chipW / 2, cursorY + 33);
+  });
+
+  // 5. Personal Sender Glass Card
+  cursorY += 98;
+  const senderH = 224;
+  drawRoundedRectPath(ctx, padX, cursorY, contentW, senderH, 36);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.13)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+  ctx.stroke();
+
+  const avatarX = padX + 32;
+  const avatarY = cursorY + 32;
+  const avatarSize = 160;
+  let textStartX = avatarX + avatarSize + 34;
+
+  if (portraitImg) {
+    ctx.save();
+    drawRoundedRectPath(ctx, avatarX, avatarY, avatarSize, avatarSize, 28);
+    ctx.clip();
+    drawImageCover(ctx, portraitImg, avatarX, avatarY, avatarSize, avatarSize, true);
+    ctx.restore();
+
+    drawRoundedRectPath(ctx, avatarX, avatarY, avatarSize, avatarSize, 28);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.stroke();
+  } else if (opts.mode === "fraktion" && opts.teamMembers && opts.teamMembers.length > 0) {
+    const members = opts.teamMembers.slice(0, 3);
+    const circleR = 44;
+    const overlap = 58;
+    members.forEach((m, i) => {
+      const cx = avatarX + circleR + i * overlap;
+      const cy = cursorY + senderH / 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, circleR, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = opts.primaryDark;
+      ctx.stroke();
+
+      ctx.font = `800 28px ${fontSans}`;
+      ctx.fillStyle = opts.primaryColor;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(m.initials, cx, cy + 1);
+    });
+    textStartX = avatarX + circleR * 2 + (members.length - 1) * overlap + 32;
+  } else {
+    drawRoundedRectPath(ctx, avatarX, avatarY + 8, 144, 144, 28);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.font = `800 46px ${fontSans}`;
+    ctx.fillStyle = opts.primaryColor;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(opts.codePrefix, avatarX + 72, avatarY + 80);
+    textStartX = avatarX + 144 + 34;
+  }
+
+  const senderTextMaxW = padX + contentW - textStartX - 28;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+
+  ctx.beginPath();
+  ctx.arc(textStartX + 8, cursorY + 56, 7, 0, Math.PI * 2);
+  ctx.fillStyle = "#34d399";
+  ctx.fill();
+
+  ctx.font = `600 23px ${fontSans}`;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+  ctx.fillText(
+    opts.mode === "fraktion" ? "Direkt an unsere Fachsprecher" : "Ich lese jede Nachricht persönlich",
+    textStartX + 26,
+    cursorY + 56
+  );
+
+  ctx.font = `800 38px ${fontSans}`;
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "top";
+  const nameLine = wrapCanvasLines(ctx, opts.recipientTitle, senderTextMaxW, 1)[0] || opts.recipientTitle;
+  ctx.fillText(nameLine, textStartX, cursorY + 80);
+
+  ctx.font = `500 23px ${fontSans}`;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+  const roleLines = wrapCanvasLines(ctx, opts.recipientRole, senderTextMaxW, 2);
+  roleLines.forEach((rl, i) => {
+    ctx.fillText(rl, textStartX, cursorY + 132 + i * 30);
+  });
+
+  // 6. Warm Paper Link-Sticker Landing Card (sits cleanly above Instagram reply zone)
+  const cardY = 1170;
+  const cardH = 420;
+  ctx.save();
+  ctx.shadowColor = "rgba(5, 8, 15, 0.42)";
+  ctx.shadowBlur = 48;
+  ctx.shadowOffsetY = 20;
+  drawRoundedRectPath(ctx, padX, cardY, contentW, cardH, 42);
+  ctx.fillStyle = "#fbfaf7";
+  ctx.fill();
+  ctx.restore();
+
+  // Top brand accent bar clipped to card top
+  ctx.save();
+  drawRoundedRectPath(ctx, padX, cardY, contentW, cardH, 42);
+  ctx.clip();
+  ctx.fillStyle = opts.primaryColor;
+  ctx.fillRect(padX, cardY, contentW, 12);
+  ctx.restore();
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.font = `700 28px ${fontSans}`;
+  ctx.fillStyle = "#2c303a";
+  ctx.fillText("In 30 Sekunden direkt vom Handy melden:", W / 2, cardY + 52);
+
+  // Dashed Link-Sticker Landing Zone + Solid Brand Pill (works with IG Link-Sticker OR standalone on WhatsApp Status!)
+  const btnW = 700;
+  const btnH = 128;
+  const btnX = (W - btnW) / 2;
+  const btnY = cardY + 118;
+
+  ctx.save();
+  drawRoundedRectPath(ctx, btnX - 10, btnY - 10, btnW + 20, btnH + 20, 74);
+  ctx.setLineDash([12, 10]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = `${opts.primaryColor}55`;
+  ctx.stroke();
+  ctx.restore();
+
+  drawRoundedRectPath(ctx, btnX, btnY, btnW, btnH, 64);
+  ctx.fillStyle = opts.primaryColor;
+  ctx.fill();
+
+  ctx.font = `800 33px ${fontSans}`;
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "middle";
+  ctx.fillText("JETZT ANLIEGEN SCHREIBEN  ↗", W / 2, btnY + btnH / 2 + 2);
+
+  // Readable White-Label domain underneath
+  const cleanDomain = opts.email.includes("@fdp-rek.de")
+    ? "buergerbrief-rheinerft.de"
+    : opts.email.split("@")[1] || "buergerbrief-vor-ort.de";
+  ctx.font = `600 26px ${fontMono}`;
+  ctx.fillStyle = "#373b46";
+  ctx.textBaseline = "top";
+  ctx.fillText(cleanDomain, W / 2, cardY + 286);
+
+  ctx.font = `500 23px ${fontSans}`;
+  ctx.fillStyle = "#616673";
+  ctx.fillText("Foto & Standort optional  ·  Garantiert kein Werbe-Newsletter", W / 2, cardY + 340);
+
+  // 7. Safe Bottom Trust Footer (y = 1650, well above y = 1730+ Instagram reply bar)
+  ctx.font = `600 26px ${fontSans}`;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+  ctx.fillText(`Direkt & persönlich  ·  ${opts.responseSla}`, W / 2, 1650);
+
+  // Trigger PNG download (delay revokeObjectURL so browser finishes streaming 1.9 MB blob)
+  const slug = toFileSlug(`${opts.codePrefix}-${opts.city}`);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `buergerbrief-story-${slug}.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 15000);
 }
