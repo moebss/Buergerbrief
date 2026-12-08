@@ -94,6 +94,11 @@ export default function ImpactBoard({ tenant, onSelectKommuneAndScroll }: Impact
                     </span>
                   </div>
 
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-ink-muted">
+                    <span>{item.category}</span>
+                    <span className="font-mono text-[10.5px] opacity-75">#{item.num}</span>
+                  </div>
+
                   <h3 className="text-[16.5px] font-bold text-ink leading-snug">{item.title}</h3>
                   <p className="text-sm text-ink-muted leading-relaxed">{item.summary}</p>
                 </div>
@@ -118,18 +123,22 @@ export default function ImpactBoard({ tenant, onSelectKommuneAndScroll }: Impact
           })}
         </div>
 
-        {/* Mobile Carousel Indicators */}
-        <div className="flex md:hidden items-center justify-center gap-2 mt-4" aria-label="Beispiele durchblättern">
+        {/* Mobile Carousel Indicators (thumb-friendly 36px hit area around crisp pill indicator) */}
+        <div className="flex md:hidden items-center justify-center gap-1 mt-3" aria-label="Beispiele durchblättern">
           {resolvedItems.map((item, idx) => (
             <button
               key={item.id}
               type="button"
               onClick={() => scrollToSlide(idx)}
               aria-label={`Beispiel ${idx + 1} von ${resolvedItems.length}`}
-              className={`h-2 rounded-full transition-all cursor-pointer ${
-                activeSlide === idx ? "w-6 bg-brand" : "w-2 bg-border-strong"
-              }`}
-            />
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
+            >
+              <span
+                className={`h-2 rounded-full transition-all ${
+                  activeSlide === idx ? "w-6 bg-brand" : "w-2 bg-border-strong"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

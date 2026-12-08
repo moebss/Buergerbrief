@@ -70,8 +70,16 @@ export default function FraktionsShowcase({
 }: FraktionsShowcaseProps) {
   const [isPopoverOpen, setIsPopoverOpen] = useState(defaultOpenPopover);
   const [activeTab, setActiveTab] = useState<ShowcaseTab>(initialTab);
-  const [customName, setCustomName] = useState("");
-  const [customRegion, setCustomRegion] = useState("");
+  const [customName, setCustomName] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const p = new URLSearchParams(window.location.search);
+    return p.get("name") || p.get("n") || "";
+  });
+  const [customRegion, setCustomRegion] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const p = new URLSearchParams(window.location.search);
+    return p.get("region") || p.get("r") || "";
+  });
   const [customHex, setCustomHex] = useState(activeTenant.colors.primary);
 
   const [demoCity, setDemoCity] = useState<string>(activeTenant.locations[0] || "Innenstadt");
@@ -88,10 +96,10 @@ export default function FraktionsShowcase({
 
   useEffect(() => {
     setCustomHex(activeTenant.colors.primary);
-    if (activeTenant.locations.length > 0) {
+    if (activeTenant.locations.length > 0 && !activeTenant.locations.includes(demoCity)) {
       setDemoCity(activeTenant.locations[0]);
     }
-  }, [activeTenant.id]);
+  }, [activeTenant.id, activeTenant.colors.primary, activeTenant.locations, demoCity]);
 
   useEffect(() => {
     if (!isModalOpen) return;
@@ -129,14 +137,26 @@ export default function FraktionsShowcase({
       ? `${window.location.origin}${import.meta.env.BASE_URL}`
       : "https://buergerbrief-rheinerft.de/";
 
-  // Short, clean URL for printed flyers & QR codes
+  // Short, clean URL for printed flyers & QR codes (uses compact aliases when customized so QR stays dense & crisp)
   const flyerUrl = useMemo(() => {
     const params = new URLSearchParams();
-    if (activeTenant.id !== "rheindorf") params.set("fraktion", activeTenant.id);
-    if (demoCity) params.set("kommune", demoCity);
+    const hasCustom = Boolean(customName.trim() || customRegion.trim());
+    if (hasCustom) {
+      if (activeTenant.id !== "rheindorf") params.set("f", activeTenant.id);
+      if (customName.trim()) params.set("n", customName.trim().slice(0, 32));
+      if (customRegion.trim()) params.set("r", customRegion.trim().slice(0, 24));
+      const basePreset = TENANT_PRESETS.find((p) => p.id === activeTenant.id);
+      if (customHex && basePreset && customHex.toLowerCase() !== basePreset.colors.primary.toLowerCase()) {
+        params.set("c", customHex);
+      }
+      if (demoCity) params.set("k", demoCity);
+    } else {
+      if (activeTenant.id !== "rheindorf") params.set("fraktion", activeTenant.id);
+      if (demoCity) params.set("kommune", demoCity);
+    }
     const qs = params.toString();
     return qs ? `${originBase}?${qs}` : originBase;
-  }, [originBase, activeTenant.id, demoCity]);
+  }, [originBase, activeTenant.id, demoCity, customName, customRegion, customHex]);
 
   // Shareable personalized pitch URL for sales outreach (?demo=1&...)
   const pitchUrl = useMemo(() => {
@@ -1051,12 +1071,12 @@ export default function FraktionsShowcase({
                     </div>
                   </div>
 
-                  {/* Clean 3-Tier Package Overview */}
+                  {/* Clean 3-Tier Package Overview with Fraktionsetat Price Anchors */}
                   <div className="space-y-2.5">
                     <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                      <p className="text-sm font-bold text-ink">Einsatzmöglichkeiten &amp; Pakete</p>
+                      <p className="text-sm font-bold text-ink">Einsatzmöglichkeiten &amp; transparente Konditionen</p>
                       <p className="text-xs text-ink-muted">
-                        Startklar in 48 Stunden · Abrechenbar über Fraktions- oder Verbandsetat
+                        Startklar in 48 Stunden · Direkt abrechenbar über Fraktions- oder Verbandsetat (zzgl. USt.)
                       </p>
                     </div>
 
@@ -1065,6 +1085,7 @@ export default function FraktionsShowcase({
                         {
                           title: "Einzelmandat & Wahlkampf",
                           subtitle: "Ratsmitglieder & BM-Kandidaturen",
+                          price: "490 € Setup · 29 € / Mon.",
                           highlight: false,
                           points: [
                             "Persönlicher Briefbogen im eigenen Design",
@@ -1076,17 +1097,19 @@ export default function FraktionsShowcase({
                         {
                           title: "Rats- & Kreistagsfraktion",
                           subtitle: "Für Fraktionen & Geschäftsstellen",
+                          price: "890 € Setup · 49 € / Mon.",
                           highlight: true,
                           points: [
                             "Themen-Routing je Fachausschuss",
                             "Vorgangs-IDs & Leistungsnachweis-Board",
                             "Team-Vorstellung der Fachsprecher",
-                            "Druckfertige QR-Codes für alle Ortsteile",
+                            "Druckfertige DIN-A6 Flyer & QR-Codes",
                           ],
                         },
                         {
                           title: "Kreis- & Ortsverbände",
                           subtitle: "Mehrere Kommunen auf einer Plattform",
+                          price: "1.490 € Setup · 79 € / Mon.",
                           highlight: false,
                           points: [
                             "Alle Städte & Ortsteile zentral abgebildet",
@@ -1114,6 +1137,9 @@ export default function FraktionsShowcase({
                               )}
                             </div>
                             <p className="text-xs text-ink-muted mt-0.5">{pkg.subtitle}</p>
+                            <p className="mt-2 inline-block px-2 py-0.5 rounded-md bg-surface border border-border font-mono text-[11px] font-semibold text-ink">
+                              {pkg.price}
+                            </p>
                             <ul className="mt-3 space-y-1.5 text-xs text-ink-soft">
                               {pkg.points.map((pt) => (
                                 <li key={pt} className="flex items-start gap-1.5">

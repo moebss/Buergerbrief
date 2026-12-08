@@ -29,11 +29,11 @@ export default function App() {
   const [selectedTopic, setSelectedTopic] = useState<string>("");
   const [showPitchBanner, setShowPitchBanner] = useState(false);
 
-  // Read URL campaign deep-links (?kommune=, ?thema=, ?demo=1, ?fraktion=, ?name=, ?region=, ?color=)
+  // Read URL campaign deep-links (supports both full params and short QR aliases ?f=, ?n=, ?r=, ?c=, ?k=, ?t=)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
 
-    const fraktionParam = params.get("fraktion");
+    const fraktionParam = params.get("fraktion") || params.get("f");
     let initialTenant = TENANT_PRESETS[0];
     if (fraktionParam) {
       const matchedTenant = TENANT_PRESETS.find((p) => p.id === fraktionParam.toLowerCase());
@@ -42,9 +42,9 @@ export default function App() {
       }
     }
 
-    const nameParam = params.get("name") || undefined;
-    const regionParam = params.get("region") || undefined;
-    const colorParam = params.get("color") || undefined;
+    const nameParam = params.get("name") || params.get("n") || undefined;
+    const regionParam = params.get("region") || params.get("r") || undefined;
+    const colorParam = params.get("color") || params.get("c") || undefined;
     if (nameParam || regionParam || colorParam) {
       initialTenant = buildCustomTenant(initialTenant, {
         name: nameParam,
@@ -55,13 +55,13 @@ export default function App() {
 
     setActiveTenant(initialTenant);
 
-    const kommuneParam = params.get("kommune");
+    const kommuneParam = params.get("kommune") || params.get("k");
     if (kommuneParam) {
       const matched = initialTenant.locations.find((k) => k.toLowerCase() === kommuneParam.trim().toLowerCase());
       setSelectedKommune(matched || kommuneParam.trim());
     }
 
-    const themaParam = params.get("thema");
+    const themaParam = params.get("thema") || params.get("t");
     if (themaParam) {
       const matchedTopic = TOPIC_CATEGORIES.find(
         (t) => t.id === themaParam.toLowerCase() || t.shortLabel.toLowerCase() === themaParam.toLowerCase()
@@ -104,6 +104,10 @@ export default function App() {
     const el = document.getElementById("schreib-mir");
     if (el) {
       el.scrollIntoView({ behavior: "smooth" });
+      window.setTimeout(() => {
+        const textarea = document.getElementById("infos") as HTMLTextAreaElement | null;
+        textarea?.focus({ preventScroll: true });
+      }, 420);
     }
   };
 

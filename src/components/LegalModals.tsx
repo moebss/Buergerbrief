@@ -49,7 +49,7 @@ export default function LegalModals({ tenant, activeModal, onClose }: LegalModal
             type="button"
             onClick={onClose}
             aria-label="Schließen"
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface rounded-xl transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -172,7 +172,7 @@ export default function LegalModals({ tenant, activeModal, onClose }: LegalModal
                   Wenn du das Formular auf dieser Website nutzt, werden die von dir eingegebenen Angaben übermittelt:
                 </p>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li>Name und E-Mail-Adresse (sofern du nicht den anonymen Modus wählst)</li>
+                  <li>Dein Name und deine E-Mail-Adresse für die persönliche Rückmeldung</li>
                   <li>Optional gewählte Angabe ({tenant.locationsLabel}), Themenkategorie, Straße/Standort</li>
                   <li>Dein Nachrichtentext sowie optional ein hochgeladenes Foto</li>
                 </ul>
@@ -183,8 +183,8 @@ export default function LegalModals({ tenant, activeModal, onClose }: LegalModal
                   3. Zweck, Rechtsgrundlage und Speicherdauer
                 </h3>
                 <p className="mb-2">
-                  Die Daten werden ausschließlich zur persönlichen Kenntnisnahme, Bearbeitung deines Anliegens und –
-                  sofern gewünscht – zur direkten Rückmeldung verwendet. Eine Weitergabe zu Werbezwecken erfolgt nicht.
+                  Die Daten werden ausschließlich zur persönlichen Kenntnisnahme, Bearbeitung deines Anliegens und zur
+                  direkten Rückmeldung an dich verwendet. Eine Weitergabe zu Werbezwecken erfolgt nicht.
                 </p>
                 <ul className="list-disc pl-5 space-y-1">
                   <li>

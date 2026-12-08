@@ -16,6 +16,8 @@ import {
   LocateFixed,
   Copy,
   Mail,
+  Share2,
+  Clock,
 } from "lucide-react";
 import {
   TOPIC_CATEGORIES,
@@ -51,7 +53,7 @@ async function compressImageFile(file: File): Promise<{ dataUrl: string; sizeKb:
       const img = new window.Image();
       img.onerror = () => reject(new Error("Bildformat konnte nicht verarbeitet werden."));
       img.onload = () => {
-        const maxDim = 1400;
+        const maxDim = 1100;
         let { width, height } = img;
         if (width > maxDim || height > maxDim) {
           if (width >= height) {
@@ -72,7 +74,7 @@ async function compressImageFile(file: File): Promise<{ dataUrl: string; sizeKb:
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+        const compressed = canvas.toDataURL("image/jpeg", 0.76);
         const approxBytes = Math.round((compressed.length * 3) / 4);
         resolve({ dataUrl: compressed, sizeKb: Math.max(1, Math.round(approxBytes / 1024)) });
       };
@@ -125,6 +127,7 @@ export default function Form({
     committee: string;
   } | null>(null);
   const [receiptCopied, setReceiptCopied] = useState(false);
+  const [sharedCopied, setSharedCopied] = useState(false);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -209,9 +212,17 @@ export default function Form({
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // Smoothly auto-size textarea height to fit longer citizen messages without inner scrollbars
+  useEffect(() => {
+    const el = infosRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(220, Math.max(88, el.scrollHeight))}px`;
+  }, [formData.infos]);
+
   const handleDetectLocation = () => {
     if (!("geolocation" in navigator)) {
-      setFieldError("Standortfreigabe wird vom Browser nicht unterstützt – bitte Straße kurz eintippen.");
+      setFieldError("Standortfreigabe wird vom Browser nicht unterstützt. Bitte Straße kurz eintippen.");
       return;
     }
     setIsLocating(true);
@@ -231,7 +242,7 @@ export default function Form({
       },
       () => {
         setIsLocating(false);
-        setFieldError("Standort konnte nicht ermittelt werden – bitte Straße kurz manuell angeben.");
+        setFieldError("Standort konnte nicht ermittelt werden. Bitte Straße kurz manuell angeben.");
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
@@ -293,7 +304,7 @@ export default function Form({
   const handleCopyReceipt = async () => {
     if (!receipt) return;
     const text = [
-      `${tenant.brandName} – ${tenant.regionLabel}`,
+      `${tenant.brandName} · ${tenant.regionLabel}`,
       `Vorgangs-ID: ${receipt.id}`,
       `Datum: ${receipt.date}`,
       `Ort: ${receipt.kommune}`,
@@ -304,6 +315,31 @@ export default function Form({
       await navigator.clipboard.writeText(text);
       setReceiptCopied(true);
       window.setTimeout(() => setReceiptCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleShareWithNeighbors = async () => {
+    const shareUrl =
+      typeof window !== "undefined" ? window.location.href : "https://buergerbrief-rheinerft.de/";
+    const placeText = selectedKommune ? ` in ${selectedKommune}` : ` (${tenant.regionLabel})`;
+    const shareTitle = `${tenant.brandName}${placeText}`;
+    const shareText = `Wo drückt${placeText} der Schuh? Hier kannst du Anliegen direkt an ${tenant.recipientTitle} melden:`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        return;
+      } catch {
+        // user cancelled or share unavailable -> fallback to clipboard
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      setSharedCopied(true);
+      window.setTimeout(() => setSharedCopied(false), 2200);
     } catch {
       // ignore
     }
@@ -449,17 +485,35 @@ export default function Form({
       {/* Warm Brand Accent Bar */}
       <div className="h-1.5 w-full bg-brand" />
 
-      {/* Friendly Letterhead Header */}
+      {/* Friendly Letterhead Header with balanced right-side context pill */}
       <div className="px-4 sm:px-6 py-3.5 border-b border-border flex items-center justify-between gap-2.5 bg-[#faf8f4]">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-brand-tint text-brand flex items-center justify-center shrink-0">
             <Mail className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-ink leading-tight">{tenant.brandName}</p>
-            <p className="text-xs text-ink-muted leading-tight mt-0.5">An {tenant.recipientTitle}</p>
+            <p className="text-sm font-bold text-ink leading-tight truncate">{tenant.brandName}</p>
+            <p className="text-xs text-ink-muted leading-tight mt-0.5 truncate">An {tenant.recipientTitle}</p>
           </div>
         </div>
+
+        {selectedKommune ? (
+          <button
+            type="button"
+            onClick={() => onSelectKommune("")}
+            title="Ortsauswahl zurücksetzen"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-tint border border-brand-tint text-[11px] sm:text-xs font-semibold text-brand hover:bg-brand/15 transition-colors shrink-0 cursor-pointer"
+          >
+            <MapPin className="w-3 h-3 shrink-0" />
+            <span className="max-w-[110px] sm:max-w-[150px] truncate">{selectedKommune}</span>
+            <X className="w-3 h-3 opacity-75 shrink-0" />
+          </button>
+        ) : (
+          <span className="hidden xs:inline-flex sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-border text-[11px] font-medium text-ink-soft shrink-0">
+            <Clock className="w-3 h-3 text-brand shrink-0" />
+            {tenant.responseSla}
+          </span>
+        )}
       </div>
 
       <div className="p-4 sm:p-6">
@@ -492,11 +546,19 @@ export default function Form({
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleShareWithNeighbors}
+                className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                {sharedCopied ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                {sharedCopied ? "Link kopiert!" : "Mit Nachbarn teilen"}
+              </button>
               <button
                 type="button"
                 onClick={handleCopyReceipt}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[42px] rounded-xl border border-border-strong bg-white hover:bg-surface text-xs font-semibold text-ink transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-xl border border-border-strong bg-white hover:bg-surface text-xs font-semibold text-ink transition-colors cursor-pointer"
               >
                 {receiptCopied ? <Check className="w-4 h-4 text-emerald-700" /> : <Copy className="w-4 h-4" />}
                 {receiptCopied ? "Kopiert" : "Beleg kopieren"}
@@ -504,9 +566,9 @@ export default function Form({
               <button
                 type="button"
                 onClick={() => setSubmitStatus("idle")}
-                className="px-5 min-h-[42px] rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="px-3.5 min-h-[42px] rounded-xl border border-border bg-surface hover:bg-border/60 text-ink-soft text-xs font-semibold transition-colors cursor-pointer"
               >
-                Weiteres Anliegen schreiben
+                Weiteres Anliegen
               </button>
             </div>
           </div>

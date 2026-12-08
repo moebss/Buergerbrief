@@ -9,6 +9,7 @@ interface NavbarProps {
 
 export default function Navbar({ tenant, onOpenWhiteLabelModal }: NavbarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
+  const [showMobileCta, setShowMobileCta] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isFraktion = tenant.mode === "fraktion";
@@ -20,7 +21,10 @@ export default function Navbar({ tenant, onOpenWhiteLabelModal }: NavbarProps) {
   ];
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 12);
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+      setShowMobileCta(window.scrollY > 540);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -84,16 +88,27 @@ export default function Navbar({ tenant, onOpenWhiteLabelModal }: NavbarProps) {
           </a>
         </div>
 
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          aria-expanded={isMobileMenuOpen}
-          aria-label={isMobileMenuOpen ? "Menü schließen" : "Menü öffnen"}
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-soft bg-white border border-border hover:bg-surface transition-colors"
-        >
-          {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        {/* Mobile Actions (Quick CTA appears after scrolling past Hero + Menu Button) */}
+        <div className="lg:hidden flex items-center gap-2 shrink-0">
+          {showMobileCta && (
+            <a
+              href="#schreib-mir"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="px-3 min-h-[38px] inline-flex items-center justify-center rounded-xl bg-brand hover:bg-brand-dark text-white text-xs font-semibold shadow-2xs transition-colors"
+            >
+              Schreiben
+            </a>
+          )}
+          <button
+            type="button"
+            aria-expanded={isMobileMenuOpen}
+            aria-label={isMobileMenuOpen ? "Menü schließen" : "Menü öffnen"}
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-ink-soft bg-white border border-border hover:bg-surface transition-colors cursor-pointer"
+          >
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {isMobileMenuOpen && (

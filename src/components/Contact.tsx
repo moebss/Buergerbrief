@@ -145,7 +145,7 @@ export default function Contact({ tenant }: ContactProps) {
 
               <div className="space-y-4 text-[15px] sm:text-base text-ink-soft leading-[1.7]">
                 <p>
-                  Politik fühlt sich im Alltag oft viel zu weit weg an – dicke Sitzungsvorlagen, komplizierte
+                  Politik fühlt sich im Alltag oft viel zu weit weg an: dicke Sitzungsvorlagen, komplizierte
                   Zuständigkeiten zwischen Stadt und Kreis und lange Wege, bis überhaupt jemand zuhört. Dabei
                   entscheiden sich die wirklich wichtigen Fragen nicht auf dem Papier, sondern direkt vor unserer
                   Haustür.
@@ -192,8 +192,8 @@ export default function Contact({ tenant }: ContactProps) {
                 <div>
                   <p className="text-sm font-semibold text-ink">
                     {isRheindorf
-                      ? "Ich freue mich auf deine Nachricht – Alexander"
-                      : `Herzliche Grüße – ${tenant.recipientTitle}`}
+                      ? "Ich freue mich auf deine Nachricht, Alexander"
+                      : `Herzliche Grüße, ${tenant.recipientTitle}`}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     <a

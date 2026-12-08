@@ -20,7 +20,7 @@ export const TOPIC_CATEGORIES = [
     shortLabel: "Verkehr & Straßen",
     committee: "Ausschuss für Mobilität & Infrastruktur",
     placeholder:
-      "Beschreibe kurz dein Anliegen – z. B. eine unübersichtliche Kreuzung, Schäden am Radweg oder Baustellenprobleme …",
+      "Beschreibe kurz dein Anliegen, z. B. eine unübersichtliche Kreuzung, Schäden am Radweg oder Baustellenprobleme …",
   },
   {
     id: "oepnv",
@@ -28,7 +28,7 @@ export const TOPIC_CATEGORIES = [
     shortLabel: "Bus & Bahn",
     committee: "Verkehrsausschuss & Nahverkehr",
     placeholder:
-      "Beschreibe kurz dein Anliegen – z. B. ausfallende Verbindungen, fehlende Anschlüsse oder Haltestellenmängel …",
+      "Beschreibe kurz dein Anliegen, z. B. ausfallende Verbindungen, fehlende Anschlüsse oder Mängel an Haltestellen …",
   },
   {
     id: "bildung",
@@ -36,7 +36,7 @@ export const TOPIC_CATEGORIES = [
     shortLabel: "Schule & Kita",
     committee: "Ausschuss für Schule, Bildung & Jugend",
     placeholder:
-      "Beschreibe kurz dein Anliegen – z. B. Betreuungssituation, Schulgebäude, Schulwegsicherheit oder Spielplätze …",
+      "Beschreibe kurz dein Anliegen, z. B. Betreuungssituation, Schulgebäude, Schulwegsicherheit oder Spielplätze …",
   },
   {
     id: "verwaltung",
@@ -44,7 +44,7 @@ export const TOPIC_CATEGORIES = [
     shortLabel: "Verwaltung & Service",
     committee: "Haupt- & Digitalisierungsausschuss",
     placeholder:
-      "Beschreibe kurz dein Anliegen – z. B. lange Wartezeiten auf Termine, komplizierte Anträge oder fehlende Online-Dienste …",
+      "Beschreibe kurz dein Anliegen, z. B. lange Wartezeiten auf Termine, komplizierte Anträge oder fehlende Online-Dienste …",
   },
   {
     id: "ortsbild",
@@ -52,7 +52,7 @@ export const TOPIC_CATEGORIES = [
     shortLabel: "Ortsbild & Sicherheit",
     committee: "Ausschuss für Stadtentwicklung & Ordnung",
     placeholder:
-      "Beschreibe kurz dein Anliegen – z. B. Beleuchtung, Sauberkeit, Leerstand oder Anliegen lokaler Betriebe & Vereine …",
+      "Beschreibe kurz dein Anliegen, z. B. Beleuchtung, Sauberkeit, Leerstand oder Themen lokaler Betriebe und Vereine …",
   },
   {
     id: "idee",
@@ -102,7 +102,7 @@ export const IMPACT_TEMPLATES: ImpactTemplateItem[] = [
     category: "Ortsbild & Sicherheit",
     title: "Zugewachsene Sichtachse an Einmündung freigeschnitten",
     summary: "Bürgerhinweis mit Foto dokumentierte eingeschränkte Sicht für Radfahrende.",
-    committeeAction: "Nach Ortstermin an den Bauhof weitergeleitet – Rückschnitt umgesetzt.",
+    committeeAction: "Nach Ortstermin an den Bauhof weitergeleitet, Rückschnitt zeitnah umgesetzt.",
     status: "umgesetzt",
     statusLabel: "Umgesetzt",
   },
